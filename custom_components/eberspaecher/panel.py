@@ -67,6 +67,36 @@ CAR_ENTITIES = {
     "battery_12v": CONF_HUD_BATTERY_12V,
 }
 
+# The Boss Gloss integration (github.com/Jameshooper/bossgloss), if installed: its
+# entities are shown in a Car wash card. Panel name -> (entity domain, unique id suffix).
+BOSSGLOSS = "bossgloss"
+WASH_ENTITIES = {
+    "program": ("select", "_wash_program"),
+    "plan": ("sensor", "_plan"),
+    "last": ("sensor", "_last_wash"),
+    "home": ("sensor", "_home_car_wash"),
+    "open": ("sensor", "_car_wash_open"),
+}
+
+
+def wash_entities(hass: HomeAssistant) -> dict[str, str]:
+    """The Boss Gloss entities of the first Boss Gloss account, found by unique id."""
+    registry = er.async_get(hass)
+    entries = sorted(
+        (e for e in registry.entities.values() if e.platform == BOSSGLOSS and not e.disabled),
+        key=lambda e: (e.config_entry_id or "", e.unique_id),
+    )
+    if not entries:
+        return {}
+    first = entries[0].config_entry_id
+    found: dict[str, str] = {}
+    for name, (domain, suffix) in WASH_ENTITIES.items():
+        for e in entries:
+            if e.config_entry_id == first and e.domain == domain and e.unique_id.endswith(suffix):
+                found[name] = e.entity_id
+                break
+    return found
+
 
 def panel_config(hass: HomeAssistant, coordinator: EberspaecherCoordinator) -> dict[str, Any] | None:
     """The entities the panel may use, found by their unique ids. None if there is no device."""
@@ -89,7 +119,7 @@ def panel_config(hass: HomeAssistant, coordinator: EberspaecherCoordinator) -> d
         value = options.get(option)
         if isinstance(value, str) and value.count(".") == 1 and value.split(".")[0] == "sensor":
             car[name] = value
-    return {"entities": own, "car": car}
+    return {"entities": own, "car": car, "wash": wash_entities(hass)}
 
 
 def _available(hass: HomeAssistant) -> bool:

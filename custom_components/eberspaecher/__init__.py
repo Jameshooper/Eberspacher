@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
 from .api import EberspaecherApi
 from .const import DOMAIN
 from .coordinator import EberspaecherCoordinator, idle_interval
-from .panel import async_register_panel, async_remove_panel
+from .panel import BOSSGLOSS, async_register_panel, async_remove_panel
 
 PLATFORMS: list[Platform] = [
     Platform.DATE,
@@ -45,7 +46,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: EberspaecherConfigEntry)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_register_panel(hass, coordinator)
+    entry.async_on_unload(_track_bossgloss(hass, coordinator))
     return True
+
+
+def _track_bossgloss(hass: HomeAssistant, coordinator: EberspaecherCoordinator):
+    """Add or drop the panel's Car wash card when Boss Gloss entities come or go."""
+
+    @callback
+    def _changed(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        if event.data["action"] == "update" and "disabled_by" not in event.data.get("changes", {}):
+            return
+        entity = er.async_get(hass).async_get(event.data["entity_id"])
+        platform = entity.platform if entity else event.data.get("platform")
+        if entity is not None and platform != BOSSGLOSS:
+            return
+        if entity is None and not event.data["entity_id"].startswith(("select.", "sensor.")):
+            return
+        hass.async_create_task(async_register_panel(hass, coordinator))
+
+    return hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _changed)
 
 
 def _configure(coordinator: EberspaecherCoordinator, entry: EberspaecherConfigEntry) -> None:
