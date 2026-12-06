@@ -9,9 +9,6 @@ from homeassistant.core import HomeAssistant
 
 from . import EberspaecherConfigEntry
 from .const import (
-    CONF_CARWASH_CUSTOMER,
-    CONF_CARWASH_EMAIL,
-    CONF_CARWASH_PASSWORD,
     CONF_SCHEDULE_DEVICE,
     CONF_LEARN_ENTITY,
     CONF_LEARN_TRACKER,
@@ -29,9 +26,6 @@ TO_REDACT = {
     CONF_LEARN_ENTITY,
     CONF_LEARN_TRACKER,
     CONF_SCHEDULE_DEVICE,
-    CONF_CARWASH_EMAIL,
-    CONF_CARWASH_PASSWORD,
-    CONF_CARWASH_CUSTOMER,
     "imei",
     "token",
     "serialNumber",
@@ -113,20 +107,4 @@ async def async_get_config_entry_diagnostics(
             "last_ok": coordinator.car_check.last_ok,
         },
         "devices": devices,
-        "carwash": _carwash(coordinator),
-    }
-
-
-def _carwash(coordinator: Any) -> dict[str, Any] | None:
-    """Whether the Boss Gloss link works, without the account's details."""
-    carwash = coordinator.carwash
-    if carwash is None:
-        return None
-    data = carwash.data
-    return {
-        "last_update_success": carwash.last_update_success,
-        "subscriptions": len(data.subscriptions) if data else None,
-        "washes": len(data.washes) if data else None,
-        "stores": len(data.stores) if data else None,
-        "preferred_store_known": bool(data and carwash.preferred_store in data.stores),
     }

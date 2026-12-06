@@ -6,7 +6,7 @@ import logging
 import time
 from datetime import date, timedelta
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -45,9 +45,6 @@ from .const import (
     UPDATE_INTERVAL_ACTIVE,
     UPDATE_INTERVAL_IDLE,
 )
-
-if TYPE_CHECKING:
-    from .bossgloss import CarWashCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -106,8 +103,6 @@ class EberspaecherCoordinator(DataUpdateCoordinator[dict[str, EberspaecherDevice
         self.reminder = ReminderManager(hass, entry.entry_id)
         self.ready_once = ReadyOnce(hass, self)
         self.car_check = CarCheck(hass, self)
-        # The optional Boss Gloss car wash link (None when not signed in).
-        self.carwash: CarWashCoordinator | None = None
         # The day each schedule last started the heater, kept over restarts so a restart
         # never lets it start a second time that day.
         self.started_on: dict[str, str] = {}

@@ -115,13 +115,12 @@ async def test_panel_is_removed_when_the_integration_unloads(hass, entry, cloud,
 
 
 def test_the_page_calls_only_its_own_kind_of_service():
-    """The page may press, switch, set a number, set a date and time and choose the car
-    wash, nothing else."""
+    """The page may press, switch, set a number and set a date and time, nothing else."""
     calls = re.findall(r'call\("(\w+)", (.+?), \{', SCRIPT)
     assert calls
-    assert {d for d, _ in calls} <= {"switch", "number", "button", "datetime", "time", "select"}
+    assert {d for d, _ in calls} <= {"switch", "number", "button", "datetime", "time"}
     services = {s for _, expr in calls for s in re.findall(r'"(\w+)"', expr)}
-    assert services <= {"turn_on", "turn_off", "set_value", "press", "select_option"}
+    assert services <= {"turn_on", "turn_off", "set_value", "press"}
     assert SCRIPT.count("callService(") == 1  # one place, so every call goes the same way
 
 

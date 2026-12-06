@@ -57,8 +57,7 @@
           "heating_bands": "Heating bands",
           "ventilation": "Summer ventilation",
           "reminder": "Idle reminder",
-          "hud": "Sidebar panel",
-          "carwash": "Car wash (Boss Gloss)"
+          "hud": "Sidebar panel"
         }
       },
       "polling": {
@@ -164,18 +163,6 @@
           "hud_odometer": "Odometer",
           "hud_battery_12v": "12 V battery"
         }
-      },
-      "carwash": {
-        "title": "Car wash (Boss Gloss)",
-        "description": "Link your Boss Gloss account (oma.bossgloss.fi) to see your wash plan, your last wash and whether your car wash is open, and to choose your car wash. It only reads: nothing is changed on the account. Boss Gloss has no public API, so this uses the one its website uses, and it can stop working. Leave the email empty to unlink. The password is kept when left empty.",
-        "data": {
-          "carwash_email": "Boss Gloss email",
-          "carwash_password": "Boss Gloss password",
-          "carwash_customer": "Customer number (optional)"
-        },
-        "data_description": {
-          "carwash_customer": "The number in your oma.bossgloss.fi address, for example 53201. Leave it empty to use the first one on the account."
-        }
       }
     },
     "error": {
@@ -186,11 +173,7 @@
       "learn_needs_signal": "Choose both the departure sensor and the phone location",
       "work_needs_tracker": "Leaving work needs your phone's location, so it knows you are not at home. Choose it under Learn departure times first (learning itself can stay off).",
       "learn_state_binary": "A binary sensor is on or off: enter on (or off) as the state",
-      "notify_not_notify": "Choose a notify service, for example notify.mobile_app_your_phone",
-      "carwash_auth": "Boss Gloss did not accept the email or password",
-      "carwash_connect": "Could not reach Boss Gloss. Try again later.",
-      "carwash_customer": "That customer number is not on this Boss Gloss account",
-      "carwash_password": "Enter your Boss Gloss password"
+      "notify_not_notify": "Choose a notify service, for example notify.mobile_app_your_phone"
     }
   },
   "selector": {
@@ -271,21 +254,6 @@
       },
       "learned_work": {
         "name": "Learned leave-work time"
-      },
-      "carwash_plan": {
-        "name": "Car wash plan"
-      },
-      "carwash_last": {
-        "name": "Last car wash"
-      },
-      "carwash_open": {
-        "name": "Car wash open",
-        "state": {
-          "open": "Open",
-          "closed": "Closed",
-          "temporarily_closed": "Temporarily closed",
-          "permanently_closed": "Permanently closed"
-        }
       }
     },
     "button": {
@@ -312,11 +280,6 @@
       },
       "alt_ready_by": {
         "name": "Ready by (second days)"
-      }
-    },
-    "select": {
-      "carwash": {
-        "name": "Car wash"
       }
     }
   },

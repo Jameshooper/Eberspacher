@@ -103,8 +103,3 @@ CONF_HUD_EV_RANGE = "hud_ev_range"
 CONF_HUD_FUEL_RANGE = "hud_fuel_range"
 CONF_HUD_ODOMETER = "hud_odometer"
 CONF_HUD_BATTERY_12V = "hud_battery_12v"
-
-# The read-only link to a Boss Gloss car wash membership (see bossgloss.py).
-CONF_CARWASH_EMAIL = "carwash_email"
-CONF_CARWASH_PASSWORD = "carwash_password"
-CONF_CARWASH_CUSTOMER = "carwash_customer"

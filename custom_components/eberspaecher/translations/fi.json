@@ -57,8 +57,7 @@
           "heating_bands": "Lämmitystasot",
           "ventilation": "Kesätuuletus",
           "reminder": "Muistutus käyttämättömyydestä",
-          "hud": "Sivupalkin paneeli",
-          "carwash": "Autopesu (Boss Gloss)"
+          "hud": "Sivupalkin paneeli"
         }
       },
       "polling": {
@@ -164,18 +163,6 @@
           "hud_odometer": "Matkamittari",
           "hud_battery_12v": "12 V akku"
         }
-      },
-      "carwash": {
-        "title": "Autopesu (Boss Gloss)",
-        "description": "Yhdistä Boss Gloss -tilisi (oma.bossgloss.fi), niin näet pesusopimuksesi, viimeisimmän pesun ja onko pesulasi auki, ja voit valita pesulasi. Tiedot vain luetaan: tilillä ei muuteta mitään. Boss Glossilla ei ole julkista rajapintaa, joten käytössä on sivuston oma, ja se voi lakata toimimasta. Jätä sähköposti tyhjäksi poistaaksesi yhteyden. Tyhjä salasana säilyttää tallennetun.",
-        "data": {
-          "carwash_email": "Boss Gloss -sähköposti",
-          "carwash_password": "Boss Gloss -salasana",
-          "carwash_customer": "Asiakasnumero (valinnainen)"
-        },
-        "data_description": {
-          "carwash_customer": "Numero oma.bossgloss.fi-osoitteessasi, esimerkiksi 53201. Jätä tyhjäksi, niin käytetään tilin ensimmäistä."
-        }
       }
     },
     "error": {
@@ -186,11 +173,7 @@
       "learn_needs_signal": "Valitse sekä lähtöanturi että puhelimen sijainti",
       "work_needs_tracker": "Töistä lähtö tarvitsee puhelimesi sijainnin, jotta se tietää, ettet ole kotona. Valitse se ensin kohdassa Opi lähtöajat (itse oppiminen voi olla pois päältä).",
       "learn_state_binary": "Binäärianturi on joko on tai off: anna tilaksi on (tai off)",
-      "notify_not_notify": "Valitse ilmoituspalvelu, esimerkiksi notify.mobile_app_puhelimesi",
-      "carwash_auth": "Boss Gloss ei hyväksynyt sähköpostia tai salasanaa",
-      "carwash_connect": "Boss Glossiin ei saatu yhteyttä. Yritä myöhemmin uudelleen.",
-      "carwash_customer": "Asiakasnumero ei kuulu tähän Boss Gloss -tiliin",
-      "carwash_password": "Anna Boss Gloss -salasanasi"
+      "notify_not_notify": "Valitse ilmoituspalvelu, esimerkiksi notify.mobile_app_puhelimesi"
     }
   },
   "selector": {
@@ -271,21 +254,6 @@
       },
       "learned_work": {
         "name": "Opittu töistä lähtöaika"
-      },
-      "carwash_plan": {
-        "name": "Pesusopimus"
-      },
-      "carwash_last": {
-        "name": "Viimeisin autopesu"
-      },
-      "carwash_open": {
-        "name": "Pesula auki",
-        "state": {
-          "open": "Auki",
-          "closed": "Suljettu",
-          "temporarily_closed": "Tilapäisesti suljettu",
-          "permanently_closed": "Pysyvästi suljettu"
-        }
       }
     },
     "button": {
@@ -312,11 +280,6 @@
       },
       "alt_ready_by": {
         "name": "Valmis klo (toiset päivät)"
-      }
-    },
-    "select": {
-      "carwash": {
-        "name": "Pesula"
       }
     }
   },
