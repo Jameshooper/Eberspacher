@@ -56,6 +56,10 @@ OWN_ENTITIES = {
     "cancel_ready_once": ("button", "cancel_ready_once", False),
     "request_temperature": ("button", "request_temperature", False),
     "pause_until": ("date", "pause_until", False),
+    "carwash": ("select", "carwash", False),
+    "carwash_plan": ("sensor", "carwash_plan", False),
+    "carwash_last": ("sensor", "carwash_last", False),
+    "carwash_open": ("sensor", "carwash_open", False),
 }
 # panel name -> option holding the entity chosen in the options
 CAR_ENTITIES = {
@@ -89,7 +93,10 @@ def panel_config(hass: HomeAssistant, coordinator: EberspaecherCoordinator) -> d
         value = options.get(option)
         if isinstance(value, str) and value.count(".") == 1 and value.split(".")[0] == "sensor":
             car[name] = value
-    return {"entities": own, "car": car}
+    config: dict[str, Any] = {"entities": own, "car": car}
+    if coordinator.carwash is not None:
+        config["carwash_url"] = coordinator.carwash.portal_url
+    return config
 
 
 def _available(hass: HomeAssistant) -> bool:

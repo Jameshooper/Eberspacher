@@ -251,6 +251,32 @@ The integration adds an **Optima** page to the Home Assistant sidebar: a full-sc
 
 The car picture shows a made-up plate (FIN-123). Replace `custom_components/eberspaecher/www/car.webp` with your own picture if you like (the day and night lights are placed for a 480 x 316 picture of the car from the front).
 
+## Car wash (Boss Gloss)
+
+If you have a [Boss Gloss](https://www.bossgloss.fi) car wash plan, you can link your
+OmaBossGloss account (oma.bossgloss.fi) under **Configure → Car wash (Boss Gloss)**:
+your Boss Gloss email and password, and optionally your customer number (the number in
+your oma.bossgloss.fi address). The sign-in is checked before it is saved. Leave the
+email empty to unlink.
+
+This adds, on the car's device:
+
+| Entity | What it shows |
+|---|---|
+| `select` Car wash | Your car wash, chosen from all Boss Gloss car washes. It starts at the one on your plan, and only changes what Home Assistant shows |
+| `sensor` Car wash open | Open, Closed, Temporarily closed or Permanently closed for your car wash, with its hours, address and height limits as attributes |
+| `sensor` Car wash plan | Your wash plan, with price, billing, status and vehicle as attributes |
+| `sensor` Last car wash | When the car was last washed, at which car wash and lane |
+
+The control panel gets a **Car wash** card with the same, and a button that opens your
+own oma.bossgloss.fi page (to change the plan, for example).
+
+**It only reads.** It never changes your plan, payments or anything else on the
+account. It reads every 30 minutes. Boss Gloss has no public API: this uses the private one
+its website uses, so it can stop working at any time. If Boss Gloss cannot be reached, the
+car wash entities are unavailable and the heater carries on as normal. The Boss Gloss
+email and password are stored in your Home Assistant and only sent to customer-api.bossgloss.fi.
+
 ## Idle reminder
 
 A heater that sits unused for months, such as over the summer, should be run now and then

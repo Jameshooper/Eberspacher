@@ -28,6 +28,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
     TimeSelector,
 )
 
@@ -36,8 +38,19 @@ from .api import (
     EberspaecherAuthError,
     EberspaecherConnectionError,
 )
+from .bossgloss import (
+    BossGlossApi,
+    BossGlossAuthError,
+    BossGlossCustomerError,
+    BossGlossError,
+    async_find_customer,
+    valid_customer,
+)
 from .const import (
     CONF_CAR_CHECK_ENABLED,
+    CONF_CARWASH_CUSTOMER,
+    CONF_CARWASH_EMAIL,
+    CONF_CARWASH_PASSWORD,
     CONF_COLD_BELOW,
     CONF_COLD_RUNTIME,
     CONF_HUD_BATTERY_12V,
@@ -230,6 +243,7 @@ class EberspaecherOptionsFlow(OptionsFlow):
                 "ventilation",
                 "reminder",
                 "hud",
+                "carwash",
             ],
         )
 
@@ -559,6 +573,62 @@ class EberspaecherOptionsFlow(OptionsFlow):
                 EntitySelector(EntitySelectorConfig(domain="sensor"))
             )
         return self.async_show_form(step_id="hud", data_schema=vol.Schema(fields))
+
+    async def async_step_carwash(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Link a Boss Gloss car wash account (read-only). An empty email unlinks it."""
+        options = self.config_entry.options
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            email = str(user_input.get(CONF_CARWASH_EMAIL) or "").strip()
+            if not email:
+                return self._save(
+                    **{CONF_CARWASH_EMAIL: None, CONF_CARWASH_PASSWORD: None, CONF_CARWASH_CUSTOMER: None}
+                )
+            password = user_input.get(CONF_CARWASH_PASSWORD) or ""
+            if not password and email == options.get(CONF_CARWASH_EMAIL):
+                password = options.get(CONF_CARWASH_PASSWORD) or ""  # kept when left empty
+            raw_customer = str(user_input.get(CONF_CARWASH_CUSTOMER) or "").strip()
+            customer = valid_customer(raw_customer)
+            if not password:
+                errors[CONF_CARWASH_PASSWORD] = "carwash_password"
+            elif raw_customer and customer is None:
+                errors[CONF_CARWASH_CUSTOMER] = "carwash_customer"
+            else:
+                api = BossGlossApi(async_get_clientsession(self.hass), email, password)
+                try:
+                    found = await async_find_customer(api, customer)
+                except BossGlossAuthError:
+                    errors["base"] = "carwash_auth"
+                except BossGlossCustomerError:
+                    errors[CONF_CARWASH_CUSTOMER] = "carwash_customer"
+                except BossGlossError:
+                    errors["base"] = "carwash_connect"
+                else:
+                    return self._save(
+                        **{
+                            CONF_CARWASH_EMAIL: email,
+                            CONF_CARWASH_PASSWORD: password,
+                            CONF_CARWASH_CUSTOMER: found,
+                        }
+                    )
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_CARWASH_EMAIL,
+                    description={"suggested_value": options.get(CONF_CARWASH_EMAIL)},
+                ): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
+                vol.Optional(CONF_CARWASH_PASSWORD): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+                vol.Optional(
+                    CONF_CARWASH_CUSTOMER,
+                    description={"suggested_value": options.get(CONF_CARWASH_CUSTOMER)},
+                ): TextSelector(),
+            }
+        )
+        return self.async_show_form(step_id="carwash", data_schema=schema, errors=errors)
 
 
 HUD_SENSORS = (

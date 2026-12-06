@@ -16,7 +16,11 @@ from homeassistant.util import dt as dt_util
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 
+from typing import Any
+
 from . import EberspaecherConfigEntry
+from .bossgloss import CarWashCoordinator, store_state
+from .carwash_entity import CarWashEntity
 from .const import LEG_HOME, LEG_WORK, WEEKDAYS
 from .entity import EberspaecherEntity
 from .util import parse_temperature
@@ -41,6 +45,10 @@ async def async_setup_entry(
         entities.append(EberspaecherLastHeatedSensor(coordinator, first))
         entities.append(EberspaecherLearnedSensor(coordinator, first, LEG_HOME))
         entities.append(EberspaecherLearnedSensor(coordinator, first, LEG_WORK))
+        if coordinator.carwash is not None:
+            name = coordinator.data[first].name
+            for cls in (CarWashPlanSensor, CarWashLastSensor, CarWashOpenSensor):
+                entities.append(cls(coordinator.carwash, first, name))
     async_add_entities(entities)
 
 
@@ -166,4 +174,120 @@ class EberspaecherLearnedSensor(EberspaecherEntity, SensorEntity):
                 day: len(learner.samples(self._leg, index, today))
                 for index, day in enumerate(WEEKDAYS)
             },
+        }
+
+
+# --- Boss Gloss car wash (read-only) -----------------------------------------
+
+STORE_STATES = ["open", "closed", "temporarily_closed", "permanently_closed"]
+STORE_FIELDS = (
+    "address",
+    "opening_time",
+    "closing_time",
+    "opening_times",
+    "google_maps_url",
+    "max_height",
+    "max_width",
+    "max_tire_width",
+    "ground_clearance_min",
+    "store_event",
+    "store_event_at",
+)
+
+
+class CarWashPlanSensor(CarWashEntity, SensorEntity):
+    """Your Boss Gloss wash plan, for example a monthly membership."""
+
+    _attr_translation_key = "carwash_plan"
+    _attr_icon = "mdi:card-account-details-outline"
+
+    def __init__(self, coordinator: CarWashCoordinator, imei: str, device_name: str) -> None:
+        super().__init__(coordinator, imei, device_name, "carwash_plan")
+
+    @property
+    def native_value(self) -> str | None:
+        plan = self.coordinator.data.plan if self.coordinator.data else None
+        return ((plan or {}).get("plan") or {}).get("id")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        plan = data.plan if data else None
+        if not plan:
+            return {"portal_url": self.coordinator.portal_url}
+        details = plan.get("plan") or {}
+        vehicle = " ".join(
+            str(plan[k]) for k in ("vehicle_make", "vehicle_model") if plan.get(k)
+        ) or plan.get("vehicle_name")
+        return {
+            "status": plan.get("subscription_status"),
+            "price": details.get("price"),
+            "billing_interval": details.get("billing_interval"),
+            "billing_interval_length": details.get("billing_interval_length"),
+            "vehicle": vehicle,
+            "agreement_end": plan.get("agreement_end"),
+            "next_plan": (plan.get("next_plan") or {}).get("id") or plan.get("next_plan_id"),
+            "next_plan_from": plan.get("next_plan_transition_at"),
+            "plans": len(data.subscriptions),
+            "portal_url": self.coordinator.portal_url,
+        }
+
+
+class CarWashLastSensor(CarWashEntity, SensorEntity):
+    """When the car was last washed at Boss Gloss."""
+
+    _attr_translation_key = "carwash_last"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:car-wash"
+
+    def __init__(self, coordinator: CarWashCoordinator, imei: str, device_name: str) -> None:
+        super().__init__(coordinator, imei, device_name, "carwash_last")
+
+    @property
+    def native_value(self) -> datetime | None:
+        wash = self.coordinator.data.last_wash if self.coordinator.data else None
+        when = dt_util.parse_datetime(wash["started_wash_at"]) if wash else None
+        if when is not None and when.tzinfo is None:
+            when = when.replace(tzinfo=dt_util.get_default_time_zone())
+        return when
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        wash = data.last_wash if data else None
+        if not wash:
+            return {}
+        store = wash.get("store_name") or data.store_name(
+            wash.get("store_number", wash.get("store"))
+        )
+        return {
+            "car_wash": store,
+            "lane": wash.get("lane"),
+            "plan": wash.get("plan_id"),
+            "recent_washes": len(data.washes),
+        }
+
+
+class CarWashOpenSensor(CarWashEntity, SensorEntity):
+    """Whether your chosen car wash is open now, with its hours."""
+
+    _attr_translation_key = "carwash_open"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = STORE_STATES
+    _attr_icon = "mdi:store-clock-outline"
+
+    def __init__(self, coordinator: CarWashCoordinator, imei: str, device_name: str) -> None:
+        super().__init__(coordinator, imei, device_name, "carwash_open")
+
+    @property
+    def native_value(self) -> str | None:
+        return store_state(self.coordinator.preferred())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        store = self.coordinator.preferred()
+        if not store:
+            return {}
+        return {"car_wash": store.get("store_name")} | {
+            key: store[key] for key in STORE_FIELDS if store.get(key) is not None
         }

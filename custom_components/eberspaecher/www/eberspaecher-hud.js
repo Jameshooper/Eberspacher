@@ -13,6 +13,7 @@ const TEXT = {
     cancel: "CANCEL", next: "Next", learnedword: "learned", learn: "Learn my times", off: "Off", nodays: "No days chosen", pick: "Tap to choose a time", lastheated: "LAST HEATED", paused: "PAUSED UNTIL", ev: "EV", fuel: "FUEL",
     evrange: "EV RANGE", fuelrange: "PETROL RANGE", odo: "ODO", v12: "12 V", none: "NONE",
     failed: "Could not do that: ", never: "NEVER", lastev: "EV · LAST",
+    cw: "CAR WASH", cwplan: "PLAN", cwlast: "LAST WASH", cwopen: "Open", cwclosed: "Closed", cwtemp: "Temporarily closed", cwperm: "Permanently closed", cwportal: "OPEN BOSS GLOSS", cwpick: "Choose your car wash",
   },
   de: {
     connecting: "VERBINDE…", parked: "GEPARKT", offline: "NICHT VERFÜGBAR",
@@ -23,6 +24,7 @@ const TEXT = {
     cancel: "ABBRECHEN", next: "Nächste", learnedword: "gelernt", learn: "Zeiten lernen", off: "Aus", nodays: "Keine Tage gewählt", pick: "Zeit wählen", lastheated: "ZULETZT GEHEIZT", paused: "PAUSIERT BIS", ev: "EV", fuel: "TANK",
     evrange: "EV-REICHWEITE", fuelrange: "BENZIN-REICHWEITE", odo: "KM-STAND", v12: "12 V", none: "KEINE",
     failed: "Das hat nicht geklappt: ", never: "NIE", lastev: "EV · ZULETZT",
+    cw: "AUTOWÄSCHE", cwplan: "PLAN", cwlast: "LETZTE WÄSCHE", cwopen: "Geöffnet", cwclosed: "Geschlossen", cwtemp: "Vorübergehend geschlossen", cwperm: "Dauerhaft geschlossen", cwportal: "BOSS GLOSS ÖFFNEN", cwpick: "Waschanlage wählen",
   },
   sv: {
     connecting: "ANSLUTER…", parked: "PARKERAD", offline: "INTE TILLGÄNGLIG",
@@ -33,6 +35,7 @@ const TEXT = {
     cancel: "AVBRYT", next: "Nästa", learnedword: "inlärd", learn: "Lär in mina tider", off: "Av", nodays: "Inga dagar valda", pick: "Välj tid", lastheated: "SENAST VÄRMD", paused: "PAUSAD TILL", ev: "EL", fuel: "BRÄNSLE",
     evrange: "ELRÄCKVIDD", fuelrange: "BENSINRÄCKVIDD", odo: "MÄTARE", v12: "12 V", none: "INGA",
     failed: "Det gick inte: ", never: "ALDRIG", lastev: "EL · SENAST",
+    cw: "BILTVÄTT", cwplan: "PLAN", cwlast: "SENASTE TVÄTT", cwopen: "Öppen", cwclosed: "Stängd", cwtemp: "Tillfälligt stängd", cwperm: "Permanent stängd", cwportal: "ÖPPNA BOSS GLOSS", cwpick: "Välj din biltvätt",
   },
   fi: {
     connecting: "YHDISTETÄÄN…", parked: "PYSÄKÖITY", offline: "EI SAATAVILLA",
@@ -43,6 +46,7 @@ const TEXT = {
     cancel: "PERUUTA", next: "Seuraava", learnedword: "opittu", learn: "Opi aikani", off: "Pois", nodays: "Ei päiviä valittu", pick: "Valitse aika", lastheated: "VIIMEKSI LÄMMITETTY", paused: "TAUOLLA ASTI", ev: "SÄHKÖ", fuel: "POLTTOAINE",
     evrange: "SÄHKÖKANTAMA", fuelrange: "BENSIINIKANTAMA", odo: "MATKAMITTARI", v12: "12 V", none: "EI MITÄÄN",
     failed: "Se ei onnistunut: ", never: "EI KOSKAAN", lastev: "SÄHKÖ · VIIMEKSI",
+    cw: "AUTOPESU", cwplan: "SOPIMUS", cwlast: "VIIMEISIN PESU", cwopen: "Auki", cwclosed: "Suljettu", cwtemp: "Tilapäisesti suljettu", cwperm: "Pysyvästi suljettu", cwportal: "AVAA BOSS GLOSS", cwpick: "Valitse pesulasi",
   },
 };
 
@@ -152,6 +156,12 @@ const STYLE = `
   .sw.on { background: var(--cyan); box-shadow: 0 0 12px rgba(57,213,255,.6); } .sw.on::after { left: 25px; background: #fff; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #3a0f1c; border: 1px solid var(--red); color: #ffd6de;
     padding: 10px 16px; border-radius: 12px; font-size: 13px; display: none; max-width: 90%; z-index: 9; }
+  select.cw { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 15px; color: #eaf3ff;
+    background: rgba(10,22,52,.85); border: 1px solid rgba(57,213,255,.4); color-scheme: dark; }
+  .cwstate { display: inline-block; margin-top: 10px; font-size: 12px; letter-spacing: 1px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(57,213,255,.4); color: var(--cyan); }
+  .cwstate.closed { border-color: rgba(255,92,138,.5); color: #ff8fb0; }
+  a.small { display: block; text-align: center; text-decoration: none; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px; color: #eaf3ff;
+    font-size: 11px; letter-spacing: 2px; background: rgba(10,20,48,.6); border: 1px solid rgba(79,195,255,.35); }
   .hidden { display: none !important; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 `;
@@ -217,6 +227,18 @@ const HTML = `
       <div class="kv" id="heatedRow"><span class="k" id="heatedK"></span><span class="v" id="heatedV"></span></div>
       <div class="kv" id="pausedRow"><span class="k" id="pausedK"></span><span class="v" id="pausedV"></span></div>
     </div>
+  </div>
+
+  <div class="panel hidden" id="wash">
+    <div class="label" id="cwLabel"></div>
+    <select class="cw" id="cwSel"></select>
+    <span class="cwstate hidden" id="cwState"></span>
+    <div class="note" id="cwHours"></div>
+    <div style="margin-top:6px">
+      <div class="kv" id="cwPlanRow"><span class="k" id="cwPlanK"></span><span class="v" id="cwPlanV"></span></div>
+      <div class="kv" id="cwLastRow"><span class="k" id="cwLastK"></span><span class="v" id="cwLastV"></span></div>
+    </div>
+    <a class="small hidden" id="cwPortal" target="_blank" rel="noopener noreferrer"></a>
   </div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -351,6 +373,11 @@ class EberspaecherHud extends HTMLElement {
       call("datetime", "set_value", { entity_id: this._id("ready_once"), datetime: e.target.value.replace("T", " ") + ":00" });
     };
     this.$("cancelOnce").onclick = () => call("button", "press", { entity_id: this._id("cancel_ready_once") });
+    this.$("cwSel").onchange = e => {
+      if (!e.target.value) return;
+      this._busyUntil = Date.now() + 4000;
+      call("select", "select_option", { entity_id: this._id("carwash"), option: e.target.value });
+    };
   }
 
   async _call(domain, service, data) {
@@ -497,8 +524,11 @@ class EberspaecherHud extends HTMLElement {
     this.$("pausedV").textContent = okState(pause) ? pause.state : "";
     this.$("ph").textContent = t.pick;
 
+    this._renderWash(okState);
+
     // Do not move a control while it is being used.
     if (Date.now() > this._busyUntil) {
+      this._fillWash();
       if (run) {
         const r = this.$("mins");
         r.min = run.attributes.min; r.max = run.attributes.max; r.step = run.attributes.step || 1;
@@ -513,6 +543,56 @@ class EberspaecherHud extends HTMLElement {
       this.$("once").value = hasOnce ? this._local(once.state) : "";
       this.$("pickwrap").classList.toggle("empty", !this.$("once").value);
     }
+  }
+
+  // Boss Gloss car wash: shown only when the account is linked (Configure, Car wash).
+  _renderWash(okState) {
+    const t = this._t;
+    const sel = this._own("carwash"), plan = this._own("carwash_plan"), last = this._own("carwash_last"), open = this._own("carwash_open");
+    const show = (id, on) => this.$(id).classList.toggle("hidden", !on);
+    show("wash", !!(sel || plan || last || open));
+    this.$("cwLabel").textContent = t.cw;
+    show("cwSel", !!sel);
+    const st = okState(open) ? open.state : null;
+    const word = { open: t.cwopen, closed: t.cwclosed, temporarily_closed: t.cwtemp, permanently_closed: t.cwperm }[st];
+    show("cwState", !!word);
+    this.$("cwState").textContent = word || "";
+    this.$("cwState").classList.toggle("closed", !!st && st !== "open");
+    const oa = (open && open.attributes) || {};
+    const hm = v => (typeof v === "string" && /^\d\d:\d\d/.test(v)) ? v.slice(0, 5) : null;
+    const from = hm(oa.opening_time), to = hm(oa.closing_time);
+    this.$("cwHours").textContent = [from && to ? `${from}–${to}` : "", oa.address || "", oa.store_event || ""].filter(Boolean).join(" · ");
+    show("cwPlanRow", okState(plan));
+    this.$("cwPlanK").textContent = t.cwplan;
+    if (okState(plan)) {
+      const pa = plan.attributes, price = typeof pa.price === "number" ? ` · ${pa.price.toLocaleString(this._hass.language, { style: "currency", currency: "EUR" })}` : "";
+      this.$("cwPlanV").textContent = `${plan.state}${price}`;
+    }
+    show("cwLastRow", !!last);
+    this.$("cwLastK").textContent = t.cwlast;
+    const where = last && last.attributes.car_wash;
+    this.$("cwLastV").textContent = okState(last) ? `${this._when(new Date(last.state))}${where ? " · " + where : ""}` : t.never;
+    const url = this._cfg.carwash_url;
+    show("cwPortal", typeof url === "string" && url.startsWith("https://oma.bossgloss.fi"));
+    if (url) this.$("cwPortal").href = url;
+    this.$("cwPortal").textContent = t.cwportal;
+  }
+
+  _fillWash() {
+    const sel = this._own("carwash"), box = this.$("cwSel");
+    if (!sel) return;
+    const opts = sel.attributes.options || [];
+    const current = sel.state;
+    const want = [""].concat(opts).join("\n");
+    if (box._opts !== want) {
+      box.replaceChildren();
+      const ph = document.createElement("option");
+      ph.value = ""; ph.textContent = this._t.cwpick; ph.disabled = true;
+      box.appendChild(ph);
+      opts.forEach(o => { const el = document.createElement("option"); el.value = o; el.textContent = o; box.appendChild(el); });
+      box._opts = want;
+    }
+    box.value = opts.includes(current) ? current : "";
   }
 }
 

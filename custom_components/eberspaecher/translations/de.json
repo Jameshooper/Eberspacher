@@ -57,7 +57,8 @@
           "heating_bands": "Heizstufen",
           "ventilation": "Sommerlüftung",
           "reminder": "Erinnerung bei Stillstand",
-          "hud": "Seitenleisten-Panel"
+          "hud": "Seitenleisten-Panel",
+          "carwash": "Autowäsche (Boss Gloss)"
         }
       },
       "polling": {
@@ -163,6 +164,18 @@
           "hud_odometer": "Kilometerstand",
           "hud_battery_12v": "12-V-Batterie"
         }
+      },
+      "carwash": {
+        "title": "Autowäsche (Boss Gloss)",
+        "description": "Verknüpfe dein Boss-Gloss-Konto (oma.bossgloss.fi), um deinen Waschplan, deine letzte Wäsche und die Öffnungszeiten deiner Waschanlage zu sehen und deine Waschanlage zu wählen. Es wird nur gelesen: Am Konto wird nichts geändert. Boss Gloss hat keine öffentliche API, daher wird die der Website genutzt, und das kann aufhören zu funktionieren. Lass die E-Mail leer, um die Verknüpfung zu lösen. Ein leeres Passwort behält das gespeicherte.",
+        "data": {
+          "carwash_email": "Boss-Gloss-E-Mail",
+          "carwash_password": "Boss-Gloss-Passwort",
+          "carwash_customer": "Kundennummer (optional)"
+        },
+        "data_description": {
+          "carwash_customer": "Die Nummer in deiner oma.bossgloss.fi-Adresse, zum Beispiel 53201. Leer lassen, um die erste des Kontos zu nehmen."
+        }
       }
     },
     "error": {
@@ -173,7 +186,11 @@
       "learn_needs_signal": "Wähle sowohl den Abfahrtssensor als auch den Handy-Standort",
       "work_needs_tracker": "Feierabend braucht den Standort deines Handys, damit es weiß, dass du nicht zu Hause bist. Wähle ihn zuerst unter Abfahrtszeiten lernen (das Lernen selbst kann aus bleiben).",
       "learn_state_binary": "Ein Binärsensor ist on oder off: gib on (oder off) als Zustand ein",
-      "notify_not_notify": "Wähle einen Benachrichtigungsdienst, zum Beispiel notify.mobile_app_dein_handy"
+      "notify_not_notify": "Wähle einen Benachrichtigungsdienst, zum Beispiel notify.mobile_app_dein_handy",
+      "carwash_auth": "Boss Gloss hat E-Mail oder Passwort nicht akzeptiert",
+      "carwash_connect": "Boss Gloss ist nicht erreichbar. Versuche es später noch einmal.",
+      "carwash_customer": "Diese Kundennummer gehört nicht zu diesem Boss-Gloss-Konto",
+      "carwash_password": "Gib dein Boss-Gloss-Passwort ein"
     }
   },
   "selector": {
@@ -254,6 +271,21 @@
       },
       "learned_work": {
         "name": "Gelernte Abfahrtszeit von der Arbeit"
+      },
+      "carwash_plan": {
+        "name": "Waschplan"
+      },
+      "carwash_last": {
+        "name": "Letzte Autowäsche"
+      },
+      "carwash_open": {
+        "name": "Waschanlage geöffnet",
+        "state": {
+          "open": "Geöffnet",
+          "closed": "Geschlossen",
+          "temporarily_closed": "Vorübergehend geschlossen",
+          "permanently_closed": "Dauerhaft geschlossen"
+        }
       }
     },
     "button": {
@@ -280,6 +312,11 @@
       },
       "alt_ready_by": {
         "name": "Bereit um (zweite Tage)"
+      }
+    },
+    "select": {
+      "carwash": {
+        "name": "Waschanlage"
       }
     }
   },

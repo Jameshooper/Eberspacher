@@ -57,7 +57,8 @@
           "heating_bands": "Värmenivåer",
           "ventilation": "Sommarventilation",
           "reminder": "Påminnelse vid stillestånd",
-          "hud": "Sidopanel"
+          "hud": "Sidopanel",
+          "carwash": "Biltvätt (Boss Gloss)"
         }
       },
       "polling": {
@@ -163,6 +164,18 @@
           "hud_odometer": "Mätarställning",
           "hud_battery_12v": "12 V-batteri"
         }
+      },
+      "carwash": {
+        "title": "Biltvätt (Boss Gloss)",
+        "description": "Koppla ditt Boss Gloss-konto (oma.bossgloss.fi) för att se din tvättplan, din senaste tvätt och om din biltvätt är öppen, och för att välja din biltvätt. Det läser bara: inget ändras på kontot. Boss Gloss har inget öppet API, så det som webbplatsen använder används, och det kan sluta fungera. Lämna e-posten tom för att koppla bort. Ett tomt lösenord behåller det sparade.",
+        "data": {
+          "carwash_email": "E-post för Boss Gloss",
+          "carwash_password": "Lösenord för Boss Gloss",
+          "carwash_customer": "Kundnummer (valfritt)"
+        },
+        "data_description": {
+          "carwash_customer": "Numret i din oma.bossgloss.fi-adress, till exempel 53201. Lämna tomt för att använda det första på kontot."
+        }
       }
     },
     "error": {
@@ -173,7 +186,11 @@
       "learn_needs_signal": "Välj både avfärdssensorn och telefonens plats",
       "work_needs_tracker": "Åka från jobbet behöver telefonens plats för att veta att du inte är hemma. Välj den först under Lär in avfärdstider (själva inlärningen kan vara av).",
       "learn_state_binary": "En binär sensor är on eller off: ange on (eller off) som tillstånd",
-      "notify_not_notify": "Välj en aviseringstjänst, till exempel notify.mobile_app_din_telefon"
+      "notify_not_notify": "Välj en aviseringstjänst, till exempel notify.mobile_app_din_telefon",
+      "carwash_auth": "Boss Gloss godtog inte e-post eller lösenord",
+      "carwash_connect": "Kunde inte nå Boss Gloss. Försök igen senare.",
+      "carwash_customer": "Det kundnumret finns inte på det här Boss Gloss-kontot",
+      "carwash_password": "Ange ditt lösenord för Boss Gloss"
     }
   },
   "selector": {
@@ -254,6 +271,21 @@
       },
       "learned_work": {
         "name": "Inlärd avfärdstid från jobbet"
+      },
+      "carwash_plan": {
+        "name": "Tvättplan"
+      },
+      "carwash_last": {
+        "name": "Senaste biltvätt"
+      },
+      "carwash_open": {
+        "name": "Biltvätten öppen",
+        "state": {
+          "open": "Öppen",
+          "closed": "Stängd",
+          "temporarily_closed": "Tillfälligt stängd",
+          "permanently_closed": "Permanent stängd"
+        }
       }
     },
     "button": {
@@ -280,6 +312,11 @@
       },
       "alt_ready_by": {
         "name": "Klar kl (andra dagarna)"
+      }
+    },
+    "select": {
+      "carwash": {
+        "name": "Biltvätt"
       }
     }
   },
