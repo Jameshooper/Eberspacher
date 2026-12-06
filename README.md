@@ -244,12 +244,20 @@ the phone location set under **Configure → Learning**; without it the sensor i
 
 The integration adds an **Optima** page to the Home Assistant sidebar: a full-screen view of the car with start and stop buttons, the run time, the car's temperature (and a button to ask for a fresh one), the schedule switch, the one-off ready-by time and when the heater last ran. The car picture glows for day and night from `sun.sun` and shows the heater working.
 
-- **Login:** the page runs inside Home Assistant, so it uses your normal Home Assistant login. It has no server, port or password of its own, and it can only read and control this integration's entities (and the car sensors you pick below).
+- **Login:** the page runs inside Home Assistant, so it uses your normal Home Assistant login. It has no server, port or password of its own, and it can only read and control this integration's entities (and the car sensors you pick below, and the Boss Gloss entities for the car wash card).
 - **On a phone:** open the Optima page in Safari (or Chrome), then Share, **Add to Home Screen**. It opens full screen like an app. If the shortcut opens your default dashboard instead, open `https://<your Home Assistant address>/eberspaecher_static/app.html` in Safari and add that page to the home screen instead; it opens Optima directly. (The first launch asks you to sign in again, because a home-screen app keeps its own login; after that, close and reopen it.) Away from home it works the same way your Home Assistant does (for example through Tailscale or Home Assistant Cloud).
 - **Car sensors (optional):** under Configure, **Sidebar panel**, pick sensors from your car's own integration for the EV and fuel level, ranges, odometer and 12 V battery. Whatever you leave empty is not shown. The panel can also be switched off there.
 - **Languages:** English, German, Swedish and Finnish, from the Home Assistant language setting.
 
 The car picture shows a made-up plate (FIN-123). Replace `custom_components/eberspaecher/www/car.webp` with your own picture if you like (the day and night lights are placed for a 480 x 316 picture of the car from the front).
+
+### Car wash card (Boss Gloss)
+
+If the [Boss Gloss](https://github.com/Jameshooper/bossgloss) integration is also installed,
+the panel shows a **Car wash** card: choose your wash program, see your home car wash and
+whether it is open, your plan and your last wash, and open your oma.bossgloss.fi page. The
+card only uses the Boss Gloss integration's entities: this integration never talks to Boss
+Gloss itself. It appears by itself once the Boss Gloss integration is set up.
 
 ## Idle reminder
 

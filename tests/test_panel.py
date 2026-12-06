@@ -115,12 +115,13 @@ async def test_panel_is_removed_when_the_integration_unloads(hass, entry, cloud,
 
 
 def test_the_page_calls_only_its_own_kind_of_service():
-    """The page may press, switch, set a number and set a date and time, nothing else."""
+    """The page may press, switch, set a number, set a date and time and choose the car
+    wash, nothing else."""
     calls = re.findall(r'call\("(\w+)", (.+?), \{', SCRIPT)
     assert calls
-    assert {d for d, _ in calls} <= {"switch", "number", "button", "datetime", "time"}
+    assert {d for d, _ in calls} <= {"switch", "number", "button", "datetime", "time", "select"}
     services = {s for _, expr in calls for s in re.findall(r'"(\w+)"', expr)}
-    assert services <= {"turn_on", "turn_off", "set_value", "press"}
+    assert services <= {"turn_on", "turn_off", "set_value", "press", "select_option"}
     assert SCRIPT.count("callService(") == 1  # one place, so every call goes the same way
 
 
@@ -171,3 +172,33 @@ def test_launcher_page_has_its_own_standalone_manifest():
     assert "/eberspaecher_static/app.webmanifest" in page
     m = json.loads((WWW / "app.webmanifest").read_text())
     assert m["display"] == "standalone" and m["start_url"] == "/eberspaecher_static/app.html"
+
+
+# --- the Boss Gloss car wash card ---------------------------------------------
+
+
+async def test_no_car_wash_card_without_boss_gloss(hass, entry, cloud, frontend):
+    add, _ = frontend
+    await setup(hass, entry)
+    assert add.await_args.kwargs["config"]["wash"] == {}
+
+
+async def test_car_wash_card_gets_the_boss_gloss_entities(hass, entry, cloud, frontend):
+    """The Boss Gloss integration's entities are found by unique id, also when it is
+    installed after this one, and nothing else of it is passed on."""
+    add, _ = frontend
+    await setup(hass, entry)
+    registry = er.async_get(hass)
+    made = {
+        key: registry.async_get_or_create(domain, "bossgloss", f"53201{suffix}").entity_id
+        for key, (domain, suffix) in panel.WASH_ENTITIES.items()
+    }
+    registry.async_get_or_create("sensor", "bossgloss", "53201_something_else")
+    registry.async_get_or_create("sensor", "other", "53201_plan")
+    await hass.async_block_till_done()
+    assert add.await_args.kwargs["config"]["wash"] == made
+
+
+def test_the_car_wash_card_opens_only_boss_gloss():
+    assert r"^https:\/\/oma\.bossgloss\.fi(\/\d+)?$" in SCRIPT
+    assert 'rel="noopener noreferrer"' in SCRIPT
