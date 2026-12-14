@@ -69,7 +69,7 @@
       },
       "schedule": {
         "title": "Aikataulu",
-        "description": "Käynnistä lämmitin automaattisesti, jotta auto on valmis tiettyyn aikaan mennessä. Mitä kylmempi on, sitä aiemmin se käynnistyy (tasot asetetaan kohdassa Lämmitystasot). Ilman lämpötila-anturia käytetään lämmittimen omaa viimeisintä lukemaa.",
+        "description": "Käynnistä lämmitin automaattisesti, jotta auto on valmis tiettyyn aikaan mennessä. Mitä kylmempi on, sitä aiemmin se käynnistyy (tasot asetetaan kohdassa Lämmitystasot). Ilman lämpötila-anturia autolta pyydetään lukema juuri ennen käynnistystä.",
         "data": {
           "schedule_enabled": "Aikataulu päällä",
           "ready_by": "Auto valmiina klo",

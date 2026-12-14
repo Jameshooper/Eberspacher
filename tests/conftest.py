@@ -61,6 +61,14 @@ def _prewarm_aiohttp_session():
 
 
 @pytest.fixture(autouse=True)
+def no_wait_for_the_car(monkeypatch):
+    """The car answers at once in tests."""
+    from custom_components.eberspaecher import schedule
+
+    monkeypatch.setattr(schedule, "CAR_READING_WAIT", 0)
+
+
+@pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     yield
 

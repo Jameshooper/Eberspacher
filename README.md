@@ -89,6 +89,14 @@ The login token is reused and refreshed only when the service rejects it. The li
 devices is cached for 6 hours. There is no documented rate limit, so the integration
 deliberately stays gentle.
 
+## Stuck "on"
+
+The cloud can keep reporting a heater as on long after it stopped. After 2 hours (and 5
+minutes' margin) the integration sends a message through the schedule's notify service,
+shows the switch as off (attribute `stuck_on`), and lets the schedule start the heater
+again. The timer is not kept over a Home Assistant restart. When a schedule does not
+start because the heater is already reported on, it says so.
+
 ## Automatic start schedule
 
 The integration can start the heater by itself so the car is ready at a set time. The
@@ -119,7 +127,8 @@ get a "not needed" message at the last start time.
 
 - **Temperature source:** the sensor you choose (°C or °F). A reading that cannot be real
   (not a number, or outside -60 to 70 °C) counts as no reading. If the sensor is unavailable, the
-  heater's last reading is used (press **Request temperature** to refresh it). With no
+  car is asked for a fresh reading just before starting; if it does not answer, the
+  heater's last reading is used. With no
   reading at all, the heater is not started and you get a "not started" message at the
   last start time.
 - **Once a day, on time:** each schedule starts the heater at most once a day, also when

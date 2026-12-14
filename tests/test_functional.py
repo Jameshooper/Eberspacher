@@ -152,6 +152,7 @@ async def test_ft_day_03_a_full_week_starts_on_weekdays_only(hass, cloud, freeze
 
 async def test_ft_day_04_the_heater_already_running_is_left_alone(hass, cloud, freezer):
     entry, notes = await make(hass, freezer, HOME, WED)
+    await clock(hass, freezer, WED.replace(hour=6, minute=0))  # started just before
     set_heater_reply(cloud, heater(state="ON", heaterState="ON"))
     await entry.runtime_data.async_refresh()
     await run_day(hass, freezer, WED.date(), WAKEUPS)
@@ -823,6 +824,7 @@ async def test_ft_once_10_a_restart_after_the_time_has_passed_drops_it(hass, clo
 
 async def test_ft_once_11_a_running_heater_is_left_alone(hass, cloud, freezer):
     entry, _ = await make_once(hass, freezer)
+    await clock(hass, freezer, SUN.replace(hour=8, minute=0))  # started just before
     set_heater_reply(cloud, heater(state="ON", heaterState="ON"))
     await entry.runtime_data.async_refresh()
     await set_once(hass, SUN.replace(hour=10))

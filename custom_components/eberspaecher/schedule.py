@@ -54,7 +54,6 @@ from .const import (
     LEG_WORK,
     MODE_HEATING,
     MODE_VENTILATION,
-    STATE_ON,
     WEEKDAYS,
 )
 from .learning import MAX_SHIFT
@@ -538,7 +537,10 @@ class ScheduleManager:
         if self.leg == LEG_WORK:
             value = await self._car_reading()
             return (value, None) if value is not None else (None, None)
-        value = self._heater_reading()
+        # No sensor to go by: ask the car now; its last reading may be hours old or gone.
+        value = await self._car_reading()
+        if value is None:
+            value = self._heater_reading()
         return (value, None) if value is not None else (None, None)
 
     def paused_on(self, day: date) -> bool:
@@ -662,6 +664,11 @@ class ScheduleManager:
                     reading=reading,
                 ),
             )
+        else:
+            self.last_result = text(self.hass, "result_already_on")
+            await self._notify(
+                text(self.hass, "already_on_title"), text(self.hass, "already_on_body")
+            )
         self._notify_listeners()
 
     async def _start_all(self, action: Action) -> tuple[int, list[str]]:
@@ -671,7 +678,7 @@ class ScheduleManager:
         errors: list[str] = []
         for imei, device in self._devices().items():
             for address, heater in device.heaters.items():
-                if heater.get("state") == STATE_ON:
+                if self.coordinator.is_running(imei, address, heater):
                     continue
                 entity_id = registry.async_get_entity_id(
                     "switch", DOMAIN, f"{imei}_{address}_heating"

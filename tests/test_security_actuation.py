@@ -66,6 +66,7 @@ async def test_sec_dev_01_faulty_heater_reading_never_starts(hass, scheduled, cl
     cloud.get(f"{BASE_URL}/calls/{IMEI}/heaters",
               json=[heater(lastMeasuredTemperature={"temperature": value})])
     cloud.put(f"{BASE_URL}/calls/{IMEI}/heaters/1", text="")
+    cloud.post(f"{BASE_URL}/calls/{IMEI}/temperature", text="")   # the car is asked first
     await entry.runtime_data.async_refresh()
     await run_all(entry)
     assert calls_to(cloud, "PUT", "/heaters/1") == []

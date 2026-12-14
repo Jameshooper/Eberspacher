@@ -35,6 +35,9 @@ MODE_VENTILATION = "VENTILATION"
 MODE_OFF = "OFF"
 
 STATE_ON = "ON"
+# The longest run is 2 hours, and the cloud is read every 5 minutes while on. A heater
+# still reported on after this is a state the cloud never updated.
+STALE_AFTER = timedelta(minutes=125)
 
 DEFAULT_RUNTIME = 30
 DEFAULT_MIN_RUNTIME = 10

@@ -69,7 +69,7 @@
       },
       "schedule": {
         "title": "Schema",
-        "description": "Starta värmaren automatiskt så att bilen är klar till en viss tid. Ju kallare det är, desto tidigare startar den (ställ in nivåerna under Värmenivåer). Utan temperatursensor används värmarens senaste avläsning.",
+        "description": "Starta värmaren automatiskt så att bilen är klar till en viss tid. Ju kallare det är, desto tidigare startar den (ställ in nivåerna under Värmenivåer). Utan temperatursensor tillfrågas bilen om en avläsning strax före start.",
         "data": {
           "schedule_enabled": "Schema på",
           "ready_by": "Bilen klar till",
