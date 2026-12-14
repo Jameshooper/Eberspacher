@@ -127,7 +127,8 @@ get a "not needed" message at the last start time.
 
 - **Temperature source:** the sensor you choose (°C or °F). A reading that cannot be real
   (not a number, or outside -60 to 70 °C) counts as no reading. If the sensor is unavailable, the
-  heater's last reading is used (press **Request temperature** to refresh it). With no
+  car is asked for a fresh reading just before starting; if it does not answer, the
+  heater's last reading is used. With no
   reading at all, the heater is not started and you get a "not started" message at the
   last start time.
 - **Once a day, on time:** each schedule starts the heater at most once a day, also when

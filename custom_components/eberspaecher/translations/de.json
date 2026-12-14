@@ -69,7 +69,7 @@
       },
       "schedule": {
         "title": "Zeitplan",
-        "description": "Startet die Standheizung selbstständig, damit das Auto zu einer festgelegten Zeit fertig ist. Je kälter es ist, desto früher startet sie (die Stufen stellst du unter Heizstufen ein). Ohne Temperatursensor wird die letzte Messung der Heizung verwendet.",
+        "description": "Startet die Standheizung selbstständig, damit das Auto zu einer festgelegten Zeit fertig ist. Je kälter es ist, desto früher startet sie (die Stufen stellst du unter Heizstufen ein). Ohne Temperatursensor wird das Auto kurz vor dem Start nach einem Messwert gefragt.",
         "data": {
           "schedule_enabled": "Zeitplan an",
           "ready_by": "Auto fertig um",

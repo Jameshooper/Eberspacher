@@ -3,8 +3,11 @@ from __future__ import annotations
 
 from datetime import time, timedelta
 
+from custom_components.eberspaecher import schedule as schedule_module
+
 from .conftest import calls_to, heater
 from .test_schedule import (  # noqa: F401 (scheduled is a fixture)
+    SENSOR,
     at,
     scheduled,
     set_heater_reply,
@@ -96,3 +99,23 @@ async def test_skip_because_already_running_says_so(hass, scheduled, cloud):
     assert calls_to(cloud, "PUT", "/heaters/1") == []
     assert "not started" in notes[-1].data["title"]
     assert "already" in sched.last_result
+
+
+# --- home, with the outdoor sensor unavailable --------------------------------
+
+async def test_missing_sensor_asks_the_car_for_a_fresh_reading(
+    hass, scheduled, cloud, monkeypatch
+):
+    monkeypatch.setattr(schedule_module, "CAR_READING_WAIT", 0)
+    entry, _ = scheduled
+    hass.states.async_set(SENSOR, "unavailable")
+    set_heater_reply(cloud, heater(lastMeasuredTemperature={"temperature": -12}))
+    await entry.runtime_data.scheduler.async_run(time(6, 30), at(6, 30))
+    assert len(calls_to(cloud, "POST", "/temperature")) == 1
+    assert calls_to(cloud, "PUT", "/heaters/1")[-1][2]["runtime"] == 100
+
+
+async def test_working_sensor_does_not_wake_the_car(hass, scheduled, cloud):
+    entry, _ = scheduled
+    await entry.runtime_data.scheduler.async_run(time(6, 30), at(6, 30))
+    assert calls_to(cloud, "POST", "/temperature") == []

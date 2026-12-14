@@ -537,7 +537,10 @@ class ScheduleManager:
         if self.leg == LEG_WORK:
             value = await self._car_reading()
             return (value, None) if value is not None else (None, None)
-        value = self._heater_reading()
+        # No sensor to go by: ask the car now; its last reading may be hours old or gone.
+        value = await self._car_reading()
+        if value is None:
+            value = self._heater_reading()
         return (value, None) if value is not None else (None, None)
 
     def paused_on(self, day: date) -> bool:

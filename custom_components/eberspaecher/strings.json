@@ -69,7 +69,7 @@
       },
       "schedule": {
         "title": "Schedule",
-        "description": "Start the heater by itself so the car is ready at a set time. The colder it is, the earlier it starts (set the bands under Heating bands). Without a temperature sensor the heater's own last reading is used.",
+        "description": "Start the heater by itself so the car is ready at a set time. The colder it is, the earlier it starts (set the bands under Heating bands). Without a temperature sensor the car is asked for a reading just before starting.",
         "data": {
           "schedule_enabled": "Schedule on",
           "ready_by": "Car ready by",
