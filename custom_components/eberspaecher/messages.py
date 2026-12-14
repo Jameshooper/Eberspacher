@@ -11,6 +11,11 @@ from homeassistant.core import HomeAssistant
 
 MESSAGES: dict[str, dict[str, str]] = {
     "en": {
+        "stuck_title": "Car heater shows on for over 2 hours",
+        "stuck_body": "{name} has been reported on for more than 2 hours. It is now treated as off. Check the car.",
+        "already_on_title": "Car heater not started",
+        "already_on_body": "The heater is already reported on, so the schedule did not start it. Check the car.",
+        "result_already_on": "Not started: already reported on",
         "started_title_heating": "Car heating started",
         "started_title_ventilation": "Car ventilation started",
         "started_body_heating": "Heating for {minutes} min, ready by {ready}. {reading}",
@@ -49,6 +54,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "result_once_running": "One-off done: the heater was already running",
     },
     "de": {
+        "stuck_title": "Standheizung seit über 2 Stunden an",
+        "stuck_body": "{name} wird seit mehr als 2 Stunden als an gemeldet und gilt jetzt als aus. Prüfe das Auto.",
+        "already_on_title": "Standheizung nicht gestartet",
+        "already_on_body": "Die Standheizung wird bereits als an gemeldet, daher hat der Zeitplan sie nicht gestartet. Prüfe das Auto.",
+        "result_already_on": "Nicht gestartet: bereits als an gemeldet",
         "started_title_heating": "Auto-Heizung gestartet",
         "started_title_ventilation": "Auto-Lüftung gestartet",
         "started_body_heating": "Heizen für {minutes} Min., fertig um {ready}. {reading}",
@@ -87,6 +97,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "result_once_running": "Einmalig erledigt: Die Standheizung lief bereits",
     },
     "sv": {
+        "stuck_title": "Bilvärmaren har visat på i över 2 timmar",
+        "stuck_body": "{name} har rapporterats som på i mer än 2 timmar och räknas nu som av. Kontrollera bilen.",
+        "already_on_title": "Bilvärmaren startades inte",
+        "already_on_body": "Värmaren rapporteras redan som på, så schemat startade den inte. Kontrollera bilen.",
+        "result_already_on": "Inte startad: rapporteras redan som på",
         "started_title_heating": "Bilvärmen startad",
         "started_title_ventilation": "Bilventilationen startad",
         "started_body_heating": "Värme i {minutes} min, klar till {ready}. {reading}",
@@ -125,6 +140,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "result_once_running": "Engång klar: värmaren var redan igång",
     },
     "fi": {
+        "stuck_title": "Autolämmitin on näkynyt päällä yli 2 tuntia",
+        "stuck_body": "{name} on ilmoitettu päällä olevaksi yli 2 tunnin ajan, ja se tulkitaan nyt sammuneeksi. Tarkista auto.",
+        "already_on_title": "Autolämmitintä ei käynnistetty",
+        "already_on_body": "Lämmitin ilmoitetaan jo päällä olevaksi, joten aikataulu ei käynnistänyt sitä. Tarkista auto.",
+        "result_already_on": "Ei käynnistetty: ilmoitettu jo päällä olevaksi",
         "started_title_heating": "Auton lämmitys käynnistetty",
         "started_title_ventilation": "Auton tuuletus käynnistetty",
         "started_body_heating": "Lämmitys {minutes} min, valmis klo {ready}. {reading}",

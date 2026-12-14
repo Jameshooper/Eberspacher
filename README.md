@@ -89,6 +89,14 @@ The login token is reused and refreshed only when the service rejects it. The li
 devices is cached for 6 hours. There is no documented rate limit, so the integration
 deliberately stays gentle.
 
+## Stuck "on"
+
+The cloud can keep reporting a heater as on long after it stopped. After 2 hours (and 5
+minutes' margin) the integration sends a message through the schedule's notify service,
+shows the switch as off (attribute `stuck_on`), and lets the schedule start the heater
+again. The timer is not kept over a Home Assistant restart. When a schedule does not
+start because the heater is already reported on, it says so.
+
 ## Automatic start schedule
 
 The integration can start the heater by itself so the car is ready at a set time. The

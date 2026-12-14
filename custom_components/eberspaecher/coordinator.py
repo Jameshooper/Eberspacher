@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -15,6 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import (
     EberspaecherApi,
@@ -23,13 +24,16 @@ from .api import (
 )
 from .carcheck import CarCheck
 from .learning import DepartureLearner
+from .messages import text
 from .readyonce import ReadyOnce
 from .reminder import ReminderManager
 from .schedule import ScheduleManager
+from .util import async_notify
 from .const import (
     CONF_SCHEDULE_DEVICE,
     CALLS_CACHE_SECONDS,
     CONF_IDLE_INTERVAL,
+    CONF_NOTIFY_SERVICE,
     DEFAULT_IDLE_INTERVAL,
     DEFAULT_MAX_RUNTIME,
     DEFAULT_MIN_RUNTIME,
@@ -40,6 +44,7 @@ from .const import (
     MODE_HEATING,
     SETTLE_DELAY,
     SETTLE_MAX_READS,
+    STALE_AFTER,
     STATE_ON,
     TRANSITIONAL_SUFFIX,
     UPDATE_INTERVAL_ACTIVE,
@@ -87,6 +92,9 @@ class EberspaecherCoordinator(DataUpdateCoordinator[dict[str, EberspaecherDevice
         self._calls: list[dict[str, Any]] = []
         self._calls_fetched_at = 0.0
         self._cancel_refresh: CALLBACK_TYPE | None = None
+        # Since when each heater has been reported on, and which ones were reported stuck.
+        self.on_since: dict[tuple[str, int], datetime] = {}
+        self._stuck_told: set[tuple[str, int]] = set()
         # Run time the "Heating" switch uses, per (imei, heater address).
         self.runtimes: dict[tuple[str, int], int] = {}
         # Consecutive follow-up reads made while a heater was in a transitional state.
@@ -201,15 +209,21 @@ class EberspaecherCoordinator(DataUpdateCoordinator[dict[str, EberspaecherDevice
 
         self._failures = 0
         ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
-        self.reminder.observe(result)
-        self.car_check.observe(result)
+        self._observe_on_time(result)
+        running = self._without_stuck(result)
+        self.reminder.observe(running)
+        self.car_check.observe(running)
 
         heaters = [h for device in result.values() for h in device.heaters.values()]
         transitional = any(
             str(h.get("heaterState") or "").endswith(TRANSITIONAL_SUFFIX) for h in heaters
         )
         # Poll faster only while something is running or about to.
-        active = transitional or any(h.get("state") == STATE_ON for h in heaters)
+        active = transitional or any(
+            h.get("state") == STATE_ON
+            for device in running.values()
+            for h in device.heaters.values()
+        )
         self.update_interval = UPDATE_INTERVAL_ACTIVE if active else self.idle_interval
 
         # The heater is starting or stopping: re-read soon, a limited number of times.
@@ -238,6 +252,62 @@ class EberspaecherCoordinator(DataUpdateCoordinator[dict[str, EberspaecherDevice
                 self.temperature_reads = 0
 
         return result
+
+    def is_stuck(self, imei: str, address: int) -> bool:
+        """Whether the heater has been reported on for longer than it can run."""
+        since = self.on_since.get((imei, address))
+        return since is not None and dt_util.utcnow() - since > STALE_AFTER
+
+    def is_running(self, imei: str, address: int, heater: dict[str, Any]) -> bool:
+        """Reported on, and not for so long that the report cannot be true."""
+        return heater.get("state") == STATE_ON and not self.is_stuck(imei, address)
+
+    @callback
+    def async_note_command_on(self, imei: str, address: int) -> None:
+        """A start was sent, so a new run begins now."""
+        self.on_since[(imei, address)] = dt_util.utcnow()
+        self._stuck_told.discard((imei, address))
+
+    @callback
+    def _observe_on_time(self, devices: dict[str, EberspaecherDevice]) -> None:
+        for imei, device in devices.items():
+            for address, heater in device.heaters.items():
+                key = (imei, address)
+                if heater.get("state") != STATE_ON:
+                    self.on_since.pop(key, None)
+                    self._stuck_told.discard(key)
+                    continue
+                self.on_since.setdefault(key, dt_util.utcnow())
+                if self.is_stuck(imei, address) and key not in self._stuck_told:
+                    self._stuck_told.add(key)
+                    _LOGGER.warning(
+                        "%s has been reported on for over 2 hours; treating it as off",
+                        device.name,
+                    )
+                    self.hass.async_create_task(
+                        async_notify(
+                            self.hass,
+                            self.config_entry.options.get(CONF_NOTIFY_SERVICE),
+                            text(self.hass, "stuck_title"),
+                            text(self.hass, "stuck_body", name=device.name),
+                        )
+                    )
+
+    def _without_stuck(
+        self, devices: dict[str, EberspaecherDevice]
+    ) -> dict[str, EberspaecherDevice]:
+        return {
+            imei: EberspaecherDevice(
+                imei=imei,
+                name=device.name,
+                heaters={
+                    address: heater
+                    for address, heater in device.heaters.items()
+                    if not self.is_stuck(imei, address)
+                },
+            )
+            for imei, device in devices.items()
+        }
 
     def _capabilities(self, imei: str, address: int) -> list[dict[str, Any]]:
         device = (self.data or {}).get(imei)

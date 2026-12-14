@@ -32,7 +32,6 @@ from .const import (
     MODE_OFF,
     MODE_VENTILATION,
     REFRESH_DELAY_COMMAND,
-    STATE_ON,
 )
 from .coordinator import EberspaecherCoordinator
 from .entity import EberspaecherEntity
@@ -120,7 +119,7 @@ class EberspaecherRunSwitch(EberspaecherEntity, SwitchEntity):
 
     def _cloud_on(self) -> bool:
         """Whether the cloud reports this heater running in this switch's mode."""
-        if self.heater.get("state") != STATE_ON:
+        if not self.coordinator.is_running(self._imei, self._heater_address, self.heater):
             return False
         operation = self.heater.get("currentOperation") or {}
         settings = operation.get("operationSettings") or {}
@@ -152,6 +151,7 @@ class EberspaecherRunSwitch(EberspaecherEntity, SwitchEntity):
             "heater_state": heater.get("heaterState"),
             "operation_mode": settings.get("operationMode"),
             "errors": heater.get("heaterErrors") or [],
+            "stuck_on": self.coordinator.is_stuck(self._imei, self._heater_address),
         }
 
     async def _async_send(self, mode: str, runtime: int | None) -> None:
@@ -167,6 +167,8 @@ class EberspaecherRunSwitch(EberspaecherEntity, SwitchEntity):
             ) from err
         if mode == MODE_HEATING:
             self.coordinator.reminder.mark_heated()
+        if mode != MODE_OFF:
+            self.coordinator.async_note_command_on(self._imei, self._heater_address)
         self._pending = mode == self._mode if mode != MODE_OFF else False
         self._pending_until = time.monotonic() + PENDING_TIMEOUT
         self._clear_pending_timer()

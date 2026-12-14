@@ -18,7 +18,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
-from .const import MODE_VENTILATION, STATE_ON
+from .const import MODE_VENTILATION
 from .messages import text
 from .schedule import choose_action, possible_runtimes
 
@@ -124,9 +124,9 @@ class ReadyOnce:
 
     def _running(self) -> bool:
         return any(
-            heater.get("state") == STATE_ON
-            for device in self.coordinator.scheduler._devices().values()
-            for heater in device.heaters.values()
+            self.coordinator.is_running(imei, address, heater)
+            for imei, device in self.coordinator.scheduler._devices().items()
+            for address, heater in device.heaters.items()
         )
 
     @callback

@@ -107,7 +107,10 @@ class CarCheck:
 
     def _running(self, imei: str) -> bool:
         device = (self.coordinator.data or {}).get(imei)
-        return bool(device) and any(h.get("state") == STATE_ON for h in device.heaters.values())
+        return bool(device) and any(
+            self.coordinator.is_running(imei, address, heater)
+            for address, heater in device.heaters.items()
+        )
 
     async def async_check(self) -> None:
         """Ask every car on the account for a temperature and report one that stays silent."""
