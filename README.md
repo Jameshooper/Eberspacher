@@ -9,6 +9,11 @@ time, stop it, and see whether it is running.
 > can change or stop working at any time. Check Eberspächer's terms of use before
 > relying on it. Use at your own risk, and never rely on it for safety-critical heating.
 
+> **Safety.** The schedules, learned departure times and "ready by" start the heater with
+> nobody there. A fuel-burning heater must never run in a closed garage or other
+> enclosed space, or at a filling station: its exhaust contains carbon monoxide. Follow the heater's operating instructions, and turn the schedules off
+> (or pause them) whenever the car is parked indoors.
+
 **Status: early. Requires Home Assistant 2025.3 or newer. Written against one device (a single water heater).** Other
 models and multi-heater units may behave differently. Bug reports with the
 Home Assistant log are welcome.

@@ -23,8 +23,9 @@ BASE_URL = "https://www.myeberspaecher.com/escw-application-server/rest/v1"
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 HEADER_EMAIL = "ESCW-Auth-Email"
-HEADER_PASSWORD = "ESCW-Auth-Password"
-HEADER_TOKEN = "ESCW-Auth-Token"
+# Header names, not secrets.
+HEADER_PASSWORD = "ESCW-Auth-Password"  # noqa: S105  # nosec B105
+HEADER_TOKEN = "ESCW-Auth-Token"  # noqa: S105  # nosec B105
 
 # A failed DNS lookup or refused connection means the request never left this
 # machine, so it is safe to try again (also for start/stop commands).

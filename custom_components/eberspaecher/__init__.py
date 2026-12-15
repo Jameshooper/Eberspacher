@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -106,4 +106,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: EberspaecherConfigEntry
     entry.runtime_data.car_check.async_stop()
     entry.runtime_data.ready_once.async_stop()
     await entry.runtime_data.async_shutdown()
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    # The panel is one for all accounts: give it back to another account that stays loaded.
+    others = [
+        other
+        for other in hass.config_entries.async_entries(DOMAIN)
+        if other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED
+    ]
+    if unloaded and others:
+        await async_register_panel(hass, others[0].runtime_data)
+    return unloaded

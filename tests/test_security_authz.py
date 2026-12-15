@@ -115,8 +115,9 @@ async def test_sec_authz_02_non_admin_cannot_open_options(
 async def test_sec_authz_02_diagnostics_any_user_can_download_hold_no_secrets(
     hass, entry, cloud, hass_client, hass_read_only_access_token
 ):
-    """Home Assistant's diagnostics download URL has no admin check (2026.2): even a
-    read-only user gets the file. So what is in it must be safe for every user."""
+    """Before Home Assistant 2026.10 the diagnostics download had no admin check: even a
+    read-only user got the file. Newer versions refuse them. Either way, what is in it
+    must be safe for every user who can get it."""
     from homeassistant.setup import async_setup_component
 
     from .conftest import EMAIL
@@ -131,8 +132,11 @@ async def test_sec_authz_02_diagnostics_any_user_can_download_hold_no_secrets(
     })
     await setup(hass, entry)
     client = await hass_client(hass_read_only_access_token)
-    resp = await client.get(f"/api/diagnostics/config_entry/{entry.entry_id}")
-    assert resp.status == 200                     # platform behaviour, documented
+    url = f"/api/diagnostics/config_entry/{entry.entry_id}"
+    resp = await client.get(url)
+    if resp.status == 401:                        # newer Home Assistant: admins only
+        resp = await (await hass_client()).get(url)
+    assert resp.status == 200
     body = await resp.text()
     for secret in (PASSWORD, EMAIL, IMEI, "tok-1", "secret_"):
         assert secret not in body
