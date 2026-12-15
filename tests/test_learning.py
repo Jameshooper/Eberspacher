@@ -273,7 +273,8 @@ async def test_backfill_learns_from_recorded_history(hass, learning, monkeypatch
     await learner.async_backfill()                 # only once per setting
 
 
-async def test_the_learned_sensors(hass, learning):
+async def test_the_learned_sensors(hass, learning, freezer):
+    freezer.move_to(WED)  # the taught Wednesdays must lie in the look-back window
     entry, _ = learning
     state = hass.states.get("sensor.van_learned_leave_home_time")
     assert state.state == "unknown"

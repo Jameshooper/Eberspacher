@@ -1,2 +1,4 @@
-pytest-homeassistant-custom-component
-pytest-cov
+# Pinned, so a new release never turns the tests red overnight; Dependabot proposes updates.
+# Python 3.13 tests against Home Assistant 2026.2, Python 3.14 against 2026.10.
+pytest-homeassistant-custom-component==0.13.316; python_version < "3.14"
+pytest-homeassistant-custom-component==0.13.375; python_version >= "3.14"

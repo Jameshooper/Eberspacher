@@ -330,7 +330,11 @@ async def test_sec_dev_10_hostile_cloud_payload_is_stored_as_text(hass, aioclien
                        json=[heater(capabilities=caps, heaterErrors=["e"] * 5000)])
     await setup(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, IMEI)})
+    registry = dr.async_get(hass)
+    if hasattr(registry, "async_get_device_by_identifier"):  # Home Assistant 2026.10+
+        device = registry.async_get_device_by_identifier((DOMAIN, IMEI), entry.entry_id)
+    else:
+        device = registry.async_get_device(identifiers={(DOMAIN, IMEI)})
     assert device.name == name                              # plain text; the frontend escapes
     low, high, _ = entry.runtime_data.runtime_limits(IMEI, 1)
     assert low >= 1                                         # negative minimum ignored
