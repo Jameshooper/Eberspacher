@@ -676,6 +676,18 @@ async def test_learned_sensor_moves_on_at_midnight(hass, learning, freezer):
     assert hass.states.get(sensor).state == "unknown"
 
 
+async def test_a_one_off_does_not_replace_the_leaving_work_schedule(hass, at_work, cloud):
+    """A one-off only takes the morning over: the car still warms up for leaving work."""
+    entry, _ = at_work
+    once = entry.runtime_data.ready_once
+    once.ready_at = WED.replace(hour=6, minute=0)
+    once._finish("started")                       # it ran that morning
+    assert entry.runtime_data.scheduler._replaced_by_once(WED.date())
+    await work_run(entry, 14, 50)
+    assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1
+    assert entry.runtime_data.work_scheduler.next_plan() is not None
+
+
 async def test_a_reload_while_waiting_for_the_car_does_not_start(hass, at_work, cloud, monkeypatch):
     entry, _ = at_work
     sched = entry.runtime_data.work_scheduler

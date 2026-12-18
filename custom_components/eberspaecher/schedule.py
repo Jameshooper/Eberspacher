@@ -51,6 +51,7 @@ from .const import (
     DEFAULT_WORK_READY_BY,
     DOMAIN,
     LEG_HOME,
+    LEG_ONCE,
     LEG_WORK,
     MODE_HEATING,
     MODE_VENTILATION,
@@ -376,7 +377,11 @@ class ScheduleManager:
         for offset in range(15):
             day = now.date() + timedelta(days=offset)
             cfg = self.config_for(day)
-            if WEEKDAYS[day.weekday()] not in cfg.weekdays or self.paused_on(day):
+            if (
+                WEEKDAYS[day.weekday()] not in cfg.weekdays
+                or self.paused_on(day)
+                or self._replaced_by_once(day)
+            ):
                 continue
             if offset == 0 and (
                 self.coordinator.started_on.get(self.leg) == day.isoformat()
@@ -563,6 +568,17 @@ class ScheduleManager:
         self.last_result = text(self.hass, "result_paused", date=paused.isoformat())
         self._paused_shown = True
 
+    def _replaced_by_once(self, day: date) -> bool:
+        """Whether a one-off ready-by time takes this day's morning over: one is set for it,
+        or one already ran on it (it clears itself once it has run). It replaces only the
+        morning schedule: the car still warms up for leaving work."""
+        if self.leg != LEG_HOME:
+            return False
+        if self.coordinator.started_on.get(LEG_ONCE) == day.isoformat():
+            return True
+        ready = self.coordinator.ready_once.ready_at
+        return ready is not None and dt_util.as_local(ready).date() == day
+
     def _skip_reason(self) -> str | None:
         """A message key when the phone says you are not where this schedule expects you."""
         place = self.coordinator.learner.tracker_state()
@@ -602,6 +618,11 @@ class ScheduleManager:
             self._notify_listeners()
             return
         self._paused_shown = False
+        if self._replaced_by_once(local.date()):
+            # A one-off ready-by time for this day was set on purpose: it takes over.
+            self.last_result = text(self.hass, "result_replaced_once")
+            self._notify_listeners()
+            return
         if reason := self._skip_reason():
             self.last_result = text(self.hass, reason)
             self._notify_listeners()

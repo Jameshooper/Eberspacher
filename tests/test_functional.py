@@ -727,7 +727,7 @@ async def test_ft_once_01_starts_when_needed_for_the_bands_time(
     assert "ready by 10:00" in notes[-1].data["message"]
 
 
-async def test_ft_once_02_clears_itself_and_leaves_the_schedule_alone(hass, cloud, freezer):
+async def test_ft_once_02_clears_itself_and_keeps_its_day(hass, cloud, freezer):
     entry, _ = await make_once(hass, freezer)
     await set_once(hass, SUN.replace(hour=10))
     await clock(hass, freezer, SUN.replace(hour=8, minute=20))
@@ -735,7 +735,9 @@ async def test_ft_once_02_clears_itself_and_leaves_the_schedule_alone(hass, clou
     state = hass.states.get(ONCE)
     assert state.state == "unknown"
     assert state.attributes["last_result"] == "Heating 100 min at 08:20"
-    assert entry.runtime_data.started_on == {}                 # the normal schedule is untouched
+    started_on = entry.runtime_data.started_on
+    assert "home" not in started_on and "work" not in started_on  # the schedules' own days untouched
+    assert started_on["once"] == SUN.date().isoformat()        # the schedules leave this day to it
     await clock(hass, freezer, SUN.replace(hour=8, minute=50))
     assert len(starts(cloud)) == 1
 

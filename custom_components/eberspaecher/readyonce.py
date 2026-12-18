@@ -3,7 +3,9 @@
 Set a date and time and the heater starts when it is needed for the car to be ready then.
 It works like the schedule: the colder it is, the earlier it starts, by the same heating
 bands. Unlike the schedule it ignores the weekday list, the pause date and where the phone
-is (you asked for it on purpose), and it clears itself once it has run.
+is (you asked for it on purpose), and it clears itself once it has run. On its day it
+replaces the morning schedule: it does not start the heater that day. The
+leaving-work schedule still runs.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
-from .const import MODE_VENTILATION
+from .const import LEG_ONCE, MODE_VENTILATION
 from .messages import text
 from .schedule import choose_action, possible_runtimes
 
@@ -130,7 +132,12 @@ class ReadyOnce:
         )
 
     @callback
-    def _finish(self, result: str) -> None:
+    def _finish(self, result: str, ran: bool = True) -> None:
+        """Done with this ready-by time. When it ran (started, was not needed or found the
+        heater on), its day is noted, so the morning schedule leaves that day to it also after it
+        cleared itself. One that expired unseen does not take the day."""
+        if ran and self.ready_at is not None:
+            self.coordinator.async_note_started(LEG_ONCE, dt_util.as_local(self.ready_at).date())
         self.ready_at = None
         self.last_result = result
         self.async_stop()
@@ -146,7 +153,7 @@ class ReadyOnce:
             return
         now = dt_util.utcnow()
         if now >= ready:
-            self._finish(text(self.hass, "result_once_expired"))
+            self._finish(text(self.hass, "result_once_expired"), ran=False)
             return
         if self._running():
             self._finish(text(self.hass, "result_once_running"))

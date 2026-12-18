@@ -371,6 +371,46 @@ async def test_pause_until_skips_those_days_and_resumes_after(hass, scheduled, c
     assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1  # the day after runs
 
 
+async def test_one_off_for_today_replaces_the_schedule_start(hass, scheduled, cloud):
+    entry, _ = scheduled
+    sched = entry.runtime_data.scheduler
+    # A one-off ready-by time later the same day takes over from the regular schedule.
+    entry.runtime_data.ready_once.ready_at = at(11, 0)
+    await sched.async_run(time(6, 30), at(6, 30))
+    assert calls_to(cloud, "PUT", "/heaters/1") == []
+    assert sched.last_result == "Skipped: a one-off ready time is set for today"
+    # Once the one-off is cleared the schedule runs again.
+    entry.runtime_data.ready_once.async_set(None)
+    await sched.async_run(time(6, 30), at(6, 30))
+    assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1
+
+
+async def test_a_one_off_that_ran_still_replaces_the_rest_of_the_day(hass, scheduled, cloud):
+    """The one-off clears itself once it has run; the schedule still leaves that day alone."""
+    entry, _ = scheduled
+    once, sched = entry.runtime_data.ready_once, entry.runtime_data.scheduler
+    once.ready_at = at(6, 0)
+    once._finish("started")                       # it ran early that morning
+    assert once.ready_at is None
+    await sched.async_run(time(6, 30), at(6, 30))
+    assert calls_to(cloud, "PUT", "/heaters/1") == []
+    assert sched.last_result == "Skipped: a one-off ready time is set for today"
+    # The next day belongs to the schedule again.
+    thursday = WED + timedelta(days=1)
+    await sched.async_run(time(6, 30), at(6, 30, thursday))
+    assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1
+
+
+async def test_a_one_off_that_expired_unseen_does_not_take_the_day(hass, scheduled, cloud):
+    entry, _ = scheduled
+    once, sched = entry.runtime_data.ready_once, entry.runtime_data.scheduler
+    once.ready_at = at(6, 0)
+    await once.async_wake()                       # its time had passed: expired, did not run
+    assert once.ready_at is None
+    await sched.async_run(time(6, 30), at(6, 30))
+    assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1
+
+
 async def test_pause_is_restored_after_a_restart(hass, scheduled, cloud):
     entry, _ = scheduled
     await hass.services.async_call("date", "set_value",
@@ -621,6 +661,13 @@ async def test_next_plan_names_the_next_day_and_time(hass, cloud, freezer):
     assert sched.next_plan()[0] == date(2026, 11, 5)
     freezer.move_to("2026-11-06 18:00:00+00:00")    # Friday evening: the weekend time is next
     assert sched.next_plan() == (date(2026, 11, 7), time(10, 0), False)
+
+
+async def test_next_plan_skips_a_day_a_one_off_takes_over(hass, cloud, freezer):
+    freezer.move_to("2026-11-04 05:00:00+00:00")    # Wednesday, before the ready-by time
+    e, _ = await learning_entry(hass, cloud)
+    e.runtime_data.ready_once.ready_at = datetime(2026, 11, 4, 11, 0, tzinfo=timezone.utc)
+    assert e.runtime_data.scheduler.next_plan()[0] == date(2026, 11, 5)
 
 
 async def test_next_plan_skips_a_day_already_started_and_a_paused_day(hass, cloud, freezer):

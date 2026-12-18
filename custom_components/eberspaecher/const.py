@@ -93,6 +93,9 @@ DEFAULT_WORK_READY_BY = "16:30:00"
 
 LEG_HOME = "home"
 LEG_WORK = "work"
+# The day a one-off ready-by time ran, kept with the schedules' start days. The morning
+# schedule skips that day.
+LEG_ONCE = "once"
 
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 # The device the schedule controls, chosen once and kept (config entry data).

@@ -60,7 +60,7 @@ side is in [security-test-plan.md](security-test-plan.md).
 | FT-CAR-11 | Unloaded while waiting for the answer | Gives up quietly | `test_ft_car_11_*` |
 | FT-CAR-12 | Diagnostics | Show the last check | `test_ft_car_12_*` |
 | FT-ONCE-01 | One-off ready by 10:00 at −12 / −5 / 4 °C | Starts at 08:20 / 08:50 / 09:20 for 100 / 70 / 40 min | `test_ft_once_01_*` |
-| FT-ONCE-02 | After it has started | Clears itself; normal schedule untouched; no second start | `test_ft_once_02_*` |
+| FT-ONCE-02 | After it has started | Clears itself; keeps its day, so the morning schedule skips that day; their own start days untouched; no second start | `test_ft_once_02_*` |
 | FT-ONCE-03 | Set after the start time has passed | Starts at once | `test_ft_once_03_*` |
 | FT-ONCE-04 | Warm day | "Not needed" at the last wake-up, then clears | `test_ft_once_04_*` |
 | FT-ONCE-05 | Sunday, paused, phone away | Still starts | `test_ft_once_05_*` |
