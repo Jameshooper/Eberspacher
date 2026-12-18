@@ -51,7 +51,7 @@ Per device (found automatically) and per heater:
 | `time` Ready by (first days) / (second days) | The time the car should be ready for each group of days (for example Mon–Fri and Sat–Sun). The second one is empty until you set it |
 | `number` Run time | Minutes the switch runs the heater (the heater's own min/max apply, 10–120 on the unit this was built on). Remembered across restarts |
 | `date` Pause until | The schedules do nothing up to and including this day, for example while the car is not used. Remembered across restarts (once per device) |
-| `sensor` Remaining run time | Minutes left in the current run |
+| `sensor` Remaining run time | Minutes left in the current run, counted down by Home Assistant each minute (the cloud keeps sending the starting length) |
 | `sensor` Status | Raw cloud state, e.g. `OFF`, `ACTIVATION_REQUESTED` (disabled by default) |
 | `sensor` Temperature | Last temperature the device reported |
 | `sensor` Last heated | When Home Assistant last saw the heater run in heating mode (once per device) |
