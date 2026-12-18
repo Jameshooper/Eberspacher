@@ -51,6 +51,7 @@ from .const import (
     DEFAULT_WORK_READY_BY,
     DOMAIN,
     LEG_HOME,
+    LEG_ONCE,
     LEG_WORK,
     MODE_HEATING,
     MODE_VENTILATION,
@@ -376,7 +377,11 @@ class ScheduleManager:
         for offset in range(15):
             day = now.date() + timedelta(days=offset)
             cfg = self.config_for(day)
-            if WEEKDAYS[day.weekday()] not in cfg.weekdays or self.paused_on(day):
+            if (
+                WEEKDAYS[day.weekday()] not in cfg.weekdays
+                or self.paused_on(day)
+                or self._replaced_by_once(day)
+            ):
                 continue
             if offset == 0 and (
                 self.coordinator.started_on.get(self.leg) == day.isoformat()
@@ -564,7 +569,10 @@ class ScheduleManager:
         self._paused_shown = True
 
     def _replaced_by_once(self, day: date) -> bool:
-        """Whether a pending one-off ready-by time falls on this day."""
+        """Whether a one-off ready-by time takes this day over: one is set for it, or one
+        already ran on it (it clears itself once it has run)."""
+        if self.coordinator.started_on.get(LEG_ONCE) == day.isoformat():
+            return True
         ready = self.coordinator.ready_once.ready_at
         return ready is not None and dt_util.as_local(ready).date() == day
 

@@ -127,7 +127,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "minuter så att bränsleledningar och pump hålls i gott skick.",
         "prefix_work": "På jobbet: ",
         "result_paused": "Pausad till {date}",
-        "result_replaced_once": "Hoppades över: en engångstid är satt för idag",
+        "result_replaced_once": "Hoppade över: en engångstid är satt för idag",
         "result_skipped_home": "Hoppade över: du var inte hemma",
         "result_skipped_work": "Hoppade över: din telefon är hemma",
         "result_skipped_unknown": "Hoppade över: telefonens plats är okänd",

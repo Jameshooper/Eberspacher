@@ -251,7 +251,12 @@ the phone location set under **Configure → Learning**; without it the sensor i
   asked for it on purpose.
 - You get the same messages as the schedule. It clears itself once it has started, found it
   was not needed, or the time passed. A running heater is left alone.
-- **Cancel one-off ready by** clears it. It is kept over a Home Assistant restart.
+- On its day it replaces the schedules: neither the morning schedule nor leaving work
+  starts the heater that day, also after the one-off has cleared itself, and the panel's
+  **Next** shows the following day. A one-off whose time passed without it running (for
+  example while Home Assistant was off) leaves the day to the schedules.
+- **Cancel one-off ready by** clears it and gives the day back to the schedules. It is kept
+  over a Home Assistant restart.
 - It works from automations and voice too: call `datetime.set_value` on the entity.
 
 ## Control panel (sidebar and phone)
