@@ -371,6 +371,20 @@ async def test_pause_until_skips_those_days_and_resumes_after(hass, scheduled, c
     assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1  # the day after runs
 
 
+async def test_one_off_for_today_replaces_the_schedule_start(hass, scheduled, cloud):
+    entry, _ = scheduled
+    sched = entry.runtime_data.scheduler
+    # A one-off ready-by time later the same day takes over from the regular schedule.
+    entry.runtime_data.ready_once.ready_at = at(11, 0)
+    await sched.async_run(time(6, 30), at(6, 30))
+    assert calls_to(cloud, "PUT", "/heaters/1") == []
+    assert sched.last_result == "Skipped: a one-off ready time is set for today"
+    # Once the one-off is cleared the schedule runs again.
+    entry.runtime_data.ready_once.async_set(None)
+    await sched.async_run(time(6, 30), at(6, 30))
+    assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1
+
+
 async def test_pause_is_restored_after_a_restart(hass, scheduled, cloud):
     entry, _ = scheduled
     await hass.services.async_call("date", "set_value",

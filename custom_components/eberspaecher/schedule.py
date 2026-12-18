@@ -563,6 +563,11 @@ class ScheduleManager:
         self.last_result = text(self.hass, "result_paused", date=paused.isoformat())
         self._paused_shown = True
 
+    def _replaced_by_once(self, day: date) -> bool:
+        """Whether a pending one-off ready-by time falls on this day."""
+        ready = self.coordinator.ready_once.ready_at
+        return ready is not None and dt_util.as_local(ready).date() == day
+
     def _skip_reason(self) -> str | None:
         """A message key when the phone says you are not where this schedule expects you."""
         place = self.coordinator.learner.tracker_state()
@@ -602,6 +607,11 @@ class ScheduleManager:
             self._notify_listeners()
             return
         self._paused_shown = False
+        if self._replaced_by_once(local.date()):
+            # A one-off ready-by time for this day was set on purpose: it takes over.
+            self.last_result = text(self.hass, "result_replaced_once")
+            self._notify_listeners()
+            return
         if reason := self._skip_reason():
             self.last_result = text(self.hass, reason)
             self._notify_listeners()
