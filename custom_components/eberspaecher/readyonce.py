@@ -4,7 +4,8 @@ Set a date and time and the heater starts when it is needed for the car to be re
 It works like the schedule: the colder it is, the earlier it starts, by the same heating
 bands. Unlike the schedule it ignores the weekday list, the pause date and where the phone
 is (you asked for it on purpose), and it clears itself once it has run. On its day it
-replaces the schedules: they do not start the heater that day.
+replaces the morning schedule: it does not start the heater that day. The
+leaving-work schedule still runs.
 """
 
 from __future__ import annotations
@@ -133,7 +134,7 @@ class ReadyOnce:
     @callback
     def _finish(self, result: str, ran: bool = True) -> None:
         """Done with this ready-by time. When it ran (started, was not needed or found the
-        heater on), its day is noted, so the schedules leave that day to it also after it
+        heater on), its day is noted, so the morning schedule leaves that day to it also after it
         cleared itself. One that expired unseen does not take the day."""
         if ran and self.ready_at is not None:
             self.coordinator.async_note_started(LEG_ONCE, dt_util.as_local(self.ready_at).date())

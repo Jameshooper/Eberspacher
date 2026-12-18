@@ -569,8 +569,11 @@ class ScheduleManager:
         self._paused_shown = True
 
     def _replaced_by_once(self, day: date) -> bool:
-        """Whether a one-off ready-by time takes this day over: one is set for it, or one
-        already ran on it (it clears itself once it has run)."""
+        """Whether a one-off ready-by time takes this day's morning over: one is set for it,
+        or one already ran on it (it clears itself once it has run). It replaces only the
+        morning schedule: the car still warms up for leaving work."""
+        if self.leg != LEG_HOME:
+            return False
         if self.coordinator.started_on.get(LEG_ONCE) == day.isoformat():
             return True
         ready = self.coordinator.ready_once.ready_at
