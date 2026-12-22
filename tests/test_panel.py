@@ -1,6 +1,7 @@
 """The sidebar control panel: what it is given, what it may call, and when it is shown."""
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -125,15 +126,22 @@ def test_the_page_calls_only_its_own_kind_of_service():
     assert SCRIPT.count("callService(") == 1  # one place, so every call goes the same way
 
 
-@pytest.mark.parametrize("word", ["fetch(", "XMLHttpRequest", "eval(", "localStorage", "document.cookie", "WebSocket", "sendBeacon"])
+@pytest.mark.parametrize("word", ["XMLHttpRequest", "eval(", "localStorage", "document.cookie", "WebSocket", "sendBeacon"])
 def test_the_page_makes_no_requests_of_its_own(word):
     assert word not in SCRIPT
+
+
+def test_the_only_file_the_page_fetches_is_its_own_stylesheet():
+    assert re.findall(r"fetch\((.+)\)$", SCRIPT, re.M) == [
+        "new URL(`./home.css${new URL(import.meta.url).search}`, import.meta.url)"
+    ]
+    assert SCRIPT.count("fetch") == 1
 
 
 def test_values_from_home_assistant_never_go_into_html():
     """State text reaches the page through textContent, never innerHTML."""
     assert [m for m in re.findall(r"innerHTML\s*=\s*([^;]+);", SCRIPT)] == [
-        "`<style>${STYLE}</style>${HTML}`",
+        "`<style>${HOME_CSS}${STYLE}</style>${HTML}`",
         "night ? NIGHT : DAY",
     ]
 
@@ -202,3 +210,27 @@ async def test_car_wash_card_gets_the_boss_gloss_entities(hass, entry, cloud, fr
 def test_the_car_wash_card_opens_only_boss_gloss():
     assert r"^https:\/\/oma\.bossgloss\.fi(\/\d+)?$" in SCRIPT
     assert 'rel="noopener noreferrer"' in SCRIPT
+
+
+def test_the_shared_style_is_the_agreed_copy():
+    """home.css comes from the koti repo: change it there first, then here with its checksum."""
+    assert hashlib.sha256((WWW / "home.css").read_bytes()).hexdigest() == "34938ac61c3ca35154151a8bdaf5f1ec7c86387cfbc06828973e93fff4cc8a4b"
+
+
+def test_text_is_readable_and_switches_work_from_a_keyboard():
+    sizes = [int(n) for n in re.findall(r"font-size: (\d+)px", SCRIPT)]
+    assert min(sizes) >= 12
+    assert '<div class="sw"' not in SCRIPT
+    assert SCRIPT.count('class="k-switch" role="switch" aria-labelledby=') == 3
+
+
+def test_the_optima_name_is_only_used_on_its_own_page():
+    """Inside Koti, adding to the home screen must save Koti."""
+    assert 'if (window.location.pathname.startsWith("/eberspaecher")) this._brand();' in SCRIPT
+
+
+def test_no_text_is_defined_twice():
+    block = SCRIPT[SCRIPT.index("const TEXT = {"):SCRIPT.index("const HL =")]
+    for language in re.split(r"(?m)^  \w\w: \{", block)[1:]:
+        keys = re.findall(r"(\w+): \"", language)
+        assert len(keys) == len(set(keys)), sorted({k for k in keys if keys.count(k) > 1})
