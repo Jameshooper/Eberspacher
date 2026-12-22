@@ -160,6 +160,8 @@ class EberspaecherRunSwitch(EberspaecherEntity, SwitchEntity):
                 self._imei, self._heater_address, mode, runtime
             )
         except EberspaecherError as err:
+            # Without an answer the command may still have reached the heater: look soon.
+            self.coordinator.async_schedule_refresh(REFRESH_DELAY_COMMAND)
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="command_failed",

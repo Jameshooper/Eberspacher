@@ -123,35 +123,38 @@ async def test_running_heater_state_and_faster_poll(hass, entry, aioclient_mock)
     assert entry.runtime_data.update_interval == timedelta(minutes=5)
 
 
-async def test_remaining_time_counts_down_while_the_cloud_repeats_it(hass, entry, aioclient_mock, freezer):
-    """The cloud keeps sending the starting length; Home Assistant counts down itself."""
-    running = heater(state="ON", heaterState="ON", currentOperation={"remainingRuntime": 45})
-    set_heater_reply(aioclient_mock, running)
+@pytest.mark.parametrize(
+    "reported",
+    [
+        [45, 45, 45, 45],       # accepted, but the heater never lit (seen Dec 2026)
+        [45, 43, 43, 43],       # stopped counting after a moment (9 Dec 2026)
+        [45, 40, 35, 30],       # a heater that really runs
+    ],
+)
+async def test_remaining_time_is_the_heaters_own_countdown(hass, entry, aioclient_mock, freezer, reported):
+    """A figure that stands still means the heater is not heating, so it must never be
+    counted down here: that would make a failed start look like a good one."""
+    def running(minutes):
+        return heater(state="ON", heaterState="ON", currentOperation={"remainingRuntime": minutes})
+
+    set_heater_reply(aioclient_mock, running(reported[0]))
     await setup(hass, entry)
-    assert hass.states.get(REMAINING).state == "45"
-    freezer.tick(timedelta(minutes=10, seconds=5))
-    async_fire_time_changed(hass)                      # a poll: still says 45
-    await hass.async_block_till_done()
-    assert hass.states.get(REMAINING).state == "35"
-    freezer.tick(timedelta(minutes=1))
-    async_fire_time_changed(hass)                      # no poll: the minute still passes
-    await hass.async_block_till_done()
-    assert hass.states.get(REMAINING).state == "34"
-    # The cloud sends a new figure: that is used from now on.
+    seen = [hass.states.get(REMAINING).state]
+    for minutes in reported[1:]:
+        set_heater_reply(aioclient_mock, running(minutes))
+        freezer.tick(timedelta(minutes=5, seconds=5))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        seen.append(hass.states.get(REMAINING).state)
+    assert seen == [str(minutes) for minutes in reported]
+
+
+async def test_impossible_remaining_time_is_unknown(hass, entry, aioclient_mock):
+    """The cloud sent 35791 minutes on 14 Dec 2026 (a 32-bit overflow)."""
     set_heater_reply(aioclient_mock, heater(state="ON", heaterState="ON",
-                                            currentOperation={"remainingRuntime": 30}))
-    await entry.runtime_data.async_refresh()
-    await hass.async_block_till_done()
-    assert hass.states.get(REMAINING).state == "30"
-    # It never goes below zero, and the run ending clears it.
-    freezer.tick(timedelta(minutes=40))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
-    assert hass.states.get(REMAINING).state == "0"
-    set_heater_reply(aioclient_mock, heater())
-    await entry.runtime_data.async_refresh()
-    await hass.async_block_till_done()
-    assert hass.states.get(REMAINING).state == "0"
+                                            currentOperation={"remainingRuntime": 35791}))
+    await setup(hass, entry)
+    assert hass.states.get(REMAINING).state == "unknown"
 
 
 async def test_device_vanishes_entities_unavailable(hass, entry, cloud, freezer):
@@ -236,6 +239,24 @@ async def test_command_failure_surfaces_and_keeps_state(hass, entry, cloud):
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call("switch", "turn_on", {"entity_id": SWITCH}, blocking=True)
     assert hass.states.get(SWITCH).state == "off"
+
+
+@pytest.mark.parametrize("service", ["turn_on", "turn_off"])
+async def test_a_command_without_an_answer_is_checked_soon(hass, entry, cloud, freezer, service):
+    """A command that timed out may still have reached the heater, so its state is read
+    soon instead of at the next idle poll (10 minutes, or never when that is off)."""
+    await setup(hass, entry)
+    cloud.clear_requests()
+    cloud.post(f"{BASE_URL}/authenticate", json={"token": "tok-1"})
+    cloud.get(f"{BASE_URL}/calls/{IMEI}/heaters", json=[heater(state="ON", heaterState="ON")])
+    cloud.put(f"{BASE_URL}/calls/{IMEI}/heaters/1", exc=TimeoutError())
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("switch", service, {"entity_id": SWITCH}, blocking=True)
+    freezer.tick(timedelta(seconds=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(SWITCH).state == "on"
+    assert len(calls_to(cloud, "PUT", "/heaters/1")) == 1     # the command itself is never repeated
 
 
 async def test_refresh_after_command(hass, entry, cloud, freezer):
