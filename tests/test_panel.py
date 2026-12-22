@@ -241,3 +241,10 @@ def test_page_is_registered_as_soon_as_its_file_has_loaded():
     assert not [line for line in script.splitlines() if re.match(r"(?:(?:const|let|var|export)\b.*=\s*)?await\b", line)]
     # the one background load, which tries again when the phone has no connection
     assert "(async () => {\n  for (let n = 0; !HOME_CSS; n++) {" in script
+
+
+def test_charge_and_fuel_circles_sit_beside_the_name_above_the_photo():
+    page = SCRIPT[SCRIPT.index("const HTML = `") :]
+    head = page[page.index('<h1 class="k-title">Optima</h1>') : page.index('id="frame"')]
+    assert 'id="evRing"' in head and 'id="fuelRing"' in head
+    assert "${n * 3.6}deg" in SCRIPT  # 100 % is the whole circle

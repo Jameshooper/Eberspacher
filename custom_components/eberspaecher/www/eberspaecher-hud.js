@@ -133,10 +133,12 @@ const STYLE = `
   .frame.warn-red { box-shadow: 0 0 0 3px var(--k-red); }
   @keyframes breathe { 0%,100% { opacity: .9 } 50% { opacity: 1 } }
   @keyframes heat { 0%,100% { opacity: .55; transform: translateY(8%) } 50% { opacity: 1; transform: translateY(0) } }
-  .rings { display: flex; justify-content: space-around; padding: 18px 0 8px; }
-  .ring { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; }
-  .ring > div { width: 90px; height: 90px; border-radius: 50%; background: var(--k-card); display: grid; place-items: center; align-content: center; text-align: center; }
-  .ring b { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; } .ring small { font-size: 13px; color: var(--k-muted); }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .rings { display: flex; gap: 12px; flex: none; }
+  .level { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--k-muted); }
+  .ring { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+  .ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--k-card); }
+  .ring b { position: relative; font-size: 15px; font-weight: 650; color: var(--k-ink); font-variant-numeric: tabular-nums; }
   .row { display: flex; gap: 8px; margin-top: 8px; }
   .cell, .mini { flex: 1; padding: 10px 14px; border-radius: 16px; background: var(--k-fill); }
   .cell .v { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; } .u { font-size: 13px; font-weight: 400; color: var(--k-muted); }
@@ -184,8 +186,16 @@ const STYLE = `
 const HTML = `
 <div class="page"><div class="wrap">
   <div class="panel k-glass">
-    <h1 class="k-title">Optima</h1>
-    <div class="sub"><span class="dot" id="dot"></span><span id="sub"></span></div>
+    <div class="head">
+      <div>
+        <h1 class="k-title">Optima</h1>
+        <div class="sub"><span class="dot" id="dot"></span><span id="sub"></span></div>
+      </div>
+      <div class="rings">
+        <div class="level" id="evRing" role="img"><div class="ring"><b id="ev">–</b></div><span id="evLabel"></span></div>
+        <div class="level" id="fuelRing" role="img"><div class="ring"><b id="fuel">–</b></div><span id="fuelLabel"></span></div>
+      </div>
+    </div>
     <div class="frame" id="frame">
       <img src="/eberspaecher_static/car.webp" alt="">
       <svg width="0" height="0" style="position:absolute"><defs>
@@ -199,10 +209,6 @@ const HTML = `
       <div class="temp" id="temp"><span class="label" id="tempLabel"></span><b><span id="tempv">–</span><small>°C</small></b><span class="age" id="tempage"></span></div>
     </div>
     <div id="car" class="hidden">
-      <div class="rings">
-        <div class="ring" id="evRing"><div><div><b id="ev">–</b><small>%</small></div><div class="label" id="evLabel"></div></div></div>
-        <div class="ring" id="fuelRing"><div><div><b id="fuel">–</b><small>%</small></div><div class="label" id="fuelLabel"></div></div></div>
-      </div>
       <div class="row">
         <div class="cell" id="evrCell"><div class="label" id="evrLabel"></div><div class="v"><span id="evr">–</span> <span class="u">km</span></div></div>
         <div class="cell" id="frCell"><div class="label" id="frLabel"></div><div class="v"><span id="fr">–</span> <span class="u">km</span></div></div>
@@ -418,9 +424,13 @@ class EberspaecherHud extends HTMLElement {
     }
   }
 
-  _ring(el, v, color) {
-    const n = Math.max(0, Math.min(100, v || 0));
-    el.style.background = `conic-gradient(${color} ${n * 3.6}deg, var(--k-soft) 0)`;
+  // A level beside the name: the circle is full at 100 % and empty at 0 %.
+  _level(name, v, label, color) {
+    const n = Math.max(0, Math.min(100, v || 0)), text = v === null ? "–" : `${Math.round(v)}%`;
+    this.$(name).textContent = text;
+    this.$(`${name}Label`).textContent = label;
+    this.$(`${name}Ring`).setAttribute("aria-label", `${label} ${text}`);
+    this.$(`${name}Ring`).firstElementChild.style.background = `conic-gradient(${color} ${n * 3.6}deg, var(--k-fill) 0)`;
   }
 
   _local(iso) {
@@ -456,7 +466,7 @@ class EberspaecherHud extends HTMLElement {
 
     // Optional car data, shown only for the sensors chosen in the options.
     const ev = this._num(this._s(this._car("ev"))), fuel = this._num(this._s(this._car("fuel")));
-    const anyCar = ["ev", "fuel", "ev_range", "fuel_range", "odometer", "battery_12v"].some(n => this._car(n));
+    const anyCar = ["ev_range", "fuel_range", "odometer", "battery_12v"].some(n => this._car(n));
     this.$("car").classList.toggle("hidden", !anyCar);
     const show = (id, on) => this.$(id).classList.toggle("hidden", !on);
     show("evRing", !!this._car("ev")); show("fuelRing", !!this._car("fuel"));
@@ -464,12 +474,11 @@ class EberspaecherHud extends HTMLElement {
     show("odoCell", !!this._car("odometer")); show("v12Cell", !!this._car("battery_12v"));
     f.classList.toggle("warn-red", ev !== null && ev < 10);
     f.classList.toggle("warn-amber", !(ev !== null && ev < 10) && fuel !== null && fuel < 15);
-    this.$("evLabel").textContent = t.ev; this.$("fuelLabel").textContent = t.fuel;
     this.$("evrLabel").textContent = t.evrange; this.$("frLabel").textContent = t.fuelrange;
     this.$("odoLabel").textContent = t.odo; this.$("v12Label").textContent = t.v12;
     const val = (name, digits = 0) => { const v = this._num(this._s(this._car(name))); return v === null ? "–" : v.toFixed(digits); };
-    this.$("ev").textContent = ev === null ? "–" : Math.round(ev); this._ring(this.$("evRing"), ev, "var(--k-blue)");
-    this.$("fuel").textContent = fuel === null ? "–" : Math.round(fuel); this._ring(this.$("fuelRing"), fuel, "var(--k-price)");
+    this._level("ev", ev, t.ev, "var(--k-blue)");
+    this._level("fuel", fuel, t.fuel, "var(--k-price)");
     this.$("evr").textContent = val("ev_range"); this.$("fr").textContent = val("fuel_range");
     this.$("odo").textContent = val("odometer"); this.$("v12").textContent = val("battery_12v", 1);
 
