@@ -68,10 +68,37 @@ const NIGHT = svg("glow glow-night",
   FL.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="46" ry="1.3" fill="#fff" filter="url(#b1)"/><ellipse cx="${x}" cy="${y}" rx="60" ry="4" fill="#7fdcff" opacity=".6" filter="url(#b3)"/>`).join("") +
   BP.map(p => `<polygon points="${p}" fill="#d8f7ff" opacity=".4" filter="url(#b3)"/>`).join(""));
 
-/* The look shared with Koti and the other home apps, loaded with this file's own ?v= suffix so
- * a new version reaches phones. */
-const HOME_CSS = await fetch(new URL(`./home.css${new URL(import.meta.url).search}`, import.meta.url))
-  .then((r) => { if (!r.ok) throw new Error(`home.css: ${r.status}`); return r.text(); });
+/* The look shared with Koti and the other home apps, loaded with this file's own ?v= suffix so a new version
+ * reaches phones. Never wait for them at the top of this file: Home Assistant opens the page as soon
+ * as the file has loaded, and a page that is not registered by then stays blank. */
+const local = (file, n) => new URL(`./${file}${new URL(import.meta.url).search || "?v="}${n ? `&try=${n}` : ""}`, import.meta.url);
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const waiting = new Set();
+let HOME_CSS = "";
+const wait = (page, text = "Loading…") => {
+  const note = document.createElement("p");
+  note.setAttribute("role", "status");
+  note.style.cssText = "margin:0;padding:40vh 24px 0;text-align:center;font:16px -apple-system,system-ui,sans-serif;color:var(--secondary-text-color,#777)";
+  note.textContent = text;
+  page.shadowRoot.replaceChildren(note);
+};
+(async () => {
+  for (let n = 0; !HOME_CSS; n++) {
+    try {
+      const css = await Promise.race([
+        fetch(local("home.css", n)),
+        pause(10000).then(() => { throw new Error("timeout"); }),
+      ]);
+      if (!css.ok) throw new Error(`home.css: ${css.status}`);
+      HOME_CSS = await css.text();
+    } catch (_) {  // a phone waking up often has no connection for a moment
+      if (n > 1) waiting.forEach((page) => wait(page, "No connection to Home Assistant. Trying again…"));
+      await pause(Math.min(500 * 2 ** n, 8000));
+    }
+  }
+  waiting.forEach((page) => { page.shadowRoot.replaceChildren(); if (page._hass) page.hass = page._hass; });
+  waiting.clear();
+})();
 
 const STYLE = `
   * { box-sizing: border-box; min-width: 0; }
@@ -240,6 +267,7 @@ class EberspaecherHud extends HTMLElement {
   constructor() {
     super();
     this._root = this.attachShadow({ mode: "open" });
+    if (!HOME_CSS) { waiting.add(this); wait(this); }
     this._built = false;
     this._busyUntil = 0;
     this._askedUntil = 0;
@@ -412,7 +440,7 @@ class EberspaecherHud extends HTMLElement {
   }
 
   _render() {
-    if (!this._hass || !this._cfg) return;
+    if (!this._hass || !this._cfg || !HOME_CSS) return;
     if (!this._built) this._build();
     const t = this._t;
     const sun = this._s("sun.sun");

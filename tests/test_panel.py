@@ -132,9 +132,8 @@ def test_the_page_makes_no_requests_of_its_own(word):
 
 
 def test_the_only_file_the_page_fetches_is_its_own_stylesheet():
-    assert re.findall(r"fetch\((.+)\)$", SCRIPT, re.M) == [
-        "new URL(`./home.css${new URL(import.meta.url).search}`, import.meta.url)"
-    ]
+    assert re.findall(r"fetch\((.+?)\),$", SCRIPT, re.M) == ['local("home.css", n)']
+    assert "const local = (file, n) => new URL(`./${file}" in SCRIPT
     assert SCRIPT.count("fetch") == 1
 
 
@@ -234,3 +233,11 @@ def test_no_text_is_defined_twice():
     for language in re.split(r"(?m)^  \w\w: \{", block)[1:]:
         keys = re.findall(r"(\w+): \"", language)
         assert len(keys) == len(set(keys)), sorted({k for k in keys if keys.count(k) > 1})
+
+
+def test_page_is_registered_as_soon_as_its_file_has_loaded():
+    """Home Assistant does not wait for a top-level await: a page not yet registered then stays blank."""
+    script = (WWW / "eberspaecher-hud.js").read_text(encoding="utf-8")
+    assert not [line for line in script.splitlines() if re.match(r"(?:(?:const|let|var|export)\b.*=\s*)?await\b", line)]
+    # the one background load, which tries again when the phone has no connection
+    assert "(async () => {\n  for (let n = 0; !HOME_CSS; n++) {" in script
