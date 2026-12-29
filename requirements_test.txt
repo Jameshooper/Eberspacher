@@ -4,4 +4,4 @@ pytest-homeassistant-custom-component==0.13.316; python_version < "3.14"
 pytest-homeassistant-custom-component==0.13.375; python_version >= "3.14"
 # habluetooth 10 removed something the test package above patches, so every test errors in
 # setup. Remove this line once that package supports it.
-habluetooth==9.0.0; python_version >= "3.14"
+habluetooth==10.0.1; python_version >= "3.14"
